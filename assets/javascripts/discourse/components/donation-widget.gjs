@@ -138,6 +138,15 @@ export default class DonationWidget extends Component {
   }
 
   /**
+   * Usernames of the pickup offerers, shown on the member map
+   *
+   * @returns {Array<string>}
+   */
+  get offerUsernames() {
+    return this.pickupOffers.map((offer) => offer.user.username);
+  }
+
+  /**
    * Check if this widget should be shown
    *
    * @type {boolean}
@@ -630,6 +639,8 @@ export default class DonationWidget extends Component {
                 <LocationMapLink
                   @postcode={{this.donationData.postcode}}
                   @label={{this.post.topic.title}}
+                  @coordinates={{this.donationData.coordinates}}
+                  @usernames={{this.offerUsernames}}
                 />
               </div>
             {{/if}}
@@ -661,6 +672,7 @@ export default class DonationWidget extends Component {
                     @offers={{this.pickupOffers}}
                     @place={{this.donationData.postcode}}
                     @label={{this.post.topic.title}}
+                    @coordinates={{this.donationData.coordinates}}
                   />
                   {{! Only show "Zugewiesen am <datum>" badge when donation is in assigned state }}
                   {{#if (eq this.donationData.state "assigned")}}
@@ -695,6 +707,7 @@ export default class DonationWidget extends Component {
                       @offers={{this.pickupOffers}}
                       @place={{this.donationData.postcode}}
                       @label={{this.post.topic.title}}
+                      @coordinates={{this.donationData.coordinates}}
                     />
                   </div>
                 {{/each}}
@@ -729,6 +742,7 @@ export default class DonationWidget extends Component {
                         @offers={{this.pickupOffers}}
                         @place={{this.donationData.postcode}}
                         @label={{this.post.topic.title}}
+                        @coordinates={{this.donationData.coordinates}}
                       />
                       {{#if (eq offer.state "assigned")}}
                         <span class="offer-state-badge assigned">

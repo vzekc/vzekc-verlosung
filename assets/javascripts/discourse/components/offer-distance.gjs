@@ -14,6 +14,7 @@ import memberMapUrl from "../lib/member-map-url";
  * @param {Array<Object>} offers - All offers shown alongside, for the map
  * @param {string} place - The donation's postcode/place
  * @param {string} [label] - The donation title
+ * @param {{lat: number, lng: number}} [coordinates] - Position of the donation, when known
  */
 export default class OfferDistance extends Component {
   @service siteSettings;
@@ -45,6 +46,7 @@ export default class OfferDistance extends Component {
     return memberMapUrl({
       place: this.args.place,
       label: this.args.label,
+      coordinates: this.args.coordinates,
       usernames: this.args.offers.map((offer) => offer.user.username),
     });
   }

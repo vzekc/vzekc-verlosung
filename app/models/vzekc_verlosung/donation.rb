@@ -52,6 +52,11 @@ module VzekcVerlosung
       geocoded_postcode != postcode
     end
 
+    # @return [Hash, nil] { lat:, lng: } of the postcode once geocoded
+    def coordinates
+      { lat: latitude, lng: longitude } if latitude && longitude && !needs_geocoding?
+    end
+
     # Enqueues geocoding of the postcode, at most once per retry interval, so
     # an unreachable Nominatim is not asked again on every page view.
     def schedule_geocoding

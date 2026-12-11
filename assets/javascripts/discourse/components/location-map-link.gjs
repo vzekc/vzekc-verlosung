@@ -11,6 +11,8 @@ import memberMapUrl from "../lib/member-map-url";
  * @component LocationMapLink
  * @param {string} postcode - The postcode/place to display and show on the map
  * @param {string} [label] - Name of what is located there, e.g. the donation title
+ * @param {{lat: number, lng: number}} [coordinates] - Position of the place, when known
+ * @param {Array<string>} [usernames] - Members to show with their distance, e.g. the pickup offerers
  */
 export default class LocationMapLink extends Component {
   @service siteSettings;
@@ -23,7 +25,12 @@ export default class LocationMapLink extends Component {
     if (!this.siteSettings.vzekc_map_enabled) {
       return null;
     }
-    return memberMapUrl({ place: this.args.postcode, label: this.args.label });
+    return memberMapUrl({
+      place: this.args.postcode,
+      label: this.args.label,
+      coordinates: this.args.coordinates,
+      usernames: this.args.usernames,
+    });
   }
 
   <template>

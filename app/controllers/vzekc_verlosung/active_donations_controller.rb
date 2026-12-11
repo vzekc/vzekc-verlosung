@@ -27,6 +27,9 @@ module VzekcVerlosung
           .order(published_at: :desc)
 
       read_topic_ids = read_topic_ids_for(donations)
+      donations.each do |donation|
+        donation.schedule_geocoding if donation.open? || donation.assigned?
+      end
 
       render json: {
                donations:
@@ -109,6 +112,7 @@ module VzekcVerlosung
         url: topic.relative_url,
         state: donation.state,
         postcode: donation.postcode,
+        coordinates: donation.coordinates,
         published_at: donation.published_at,
         created_at: topic.created_at,
         unread: is_unread,
