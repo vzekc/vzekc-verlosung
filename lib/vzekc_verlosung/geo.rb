@@ -58,19 +58,24 @@ module VzekcVerlosung
     # @param user_ids [Array<Integer>]
     # @return [Hash{Integer => Float}] km by user id; users without home location are absent
     def self.home_distances_km(user_ids, lat, lng)
-      return {} if lat.nil? || lng.nil? || !defined?(::VzekcMap::GeoParser)
+      return {} if lat.nil? || lng.nil?
 
       UserCustomField
         .where(user_id: user_ids, name: HOME_LOCATION_FIELD)
         .where.not(value: [nil, ""])
         .each_with_object({}) do |field, distances|
           km =
-            ::VzekcMap::GeoParser
-              .parse(field.value)
+            parse_home_locations(field.value)
               .map { |home| distance_km(home[:lat], home[:lng], lat, lng) }
               .min
           distances[field.user_id] = [distances[field.user_id], km].compact.min if km
         end
+    end
+
+    # @param value [String] A "Geoinformation" user field value
+    # @return [Array<Hash>] { lat:, lng:, ... } per location; empty without the vzekc-map plugin
+    def self.parse_home_locations(value)
+      defined?(::VzekcMap::GeoParser) ? ::VzekcMap::GeoParser.parse(value) : []
     end
   end
 end

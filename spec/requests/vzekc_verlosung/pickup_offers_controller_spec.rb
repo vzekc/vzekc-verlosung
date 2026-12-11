@@ -26,6 +26,10 @@ RSpec.describe VzekcVerlosung::PickupOffersController do
     end
 
     it "includes the distance from the offerer's nearest home location" do
+      # Home locations are parsed by the vzekc-map plugin, which CI does not load
+      allow(VzekcVerlosung::Geo).to receive(:parse_home_locations) do |value|
+        value.scan(/geo:(-?[\d.]+),(-?[\d.]+)/).map { |lat, lng| { lat: lat.to_f, lng: lng.to_f } }
+      end
       donation.update_columns(
         latitude: 49.59,
         longitude: 8.65,
