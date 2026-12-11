@@ -239,6 +239,7 @@
       .other-offer-item {
         display: flex;
         align-items: center;
+        gap: 8px;
         padding: 6px 10px;
         margin: 3px 0;
         background: var(--primary-very-low);
@@ -340,6 +341,27 @@
           text-decoration: underline;
         }
       }
+    }
+  }
+}
+
+// Distance of a pickup offerer to the donation, linking to the member map
+.donation-widget-container .offer-distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--primary-medium);
+  font-size: var(--font-down-1);
+
+  .d-icon {
+    color: var(--primary-low-mid);
+  }
+
+  &:hover {
+    color: var(--tertiary);
+
+    .d-icon {
+      color: var(--tertiary);
     }
   }
 }

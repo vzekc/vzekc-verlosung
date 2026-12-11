@@ -24,6 +24,25 @@ RSpec.describe VzekcVerlosung::PickupOffersController do
       offer = response.parsed_body["offers"].first
       expect(offer["user"]["pickup_stats"]).to include("pending" => 1, "balance" => 1)
     end
+
+    it "includes the distance from the offerer's nearest home location" do
+      donation.update_columns(
+        latitude: 49.59,
+        longitude: 8.65,
+        geocoded_postcode: donation.postcode,
+      )
+      picker1.custom_fields["Geoinformation"] = "geo:52.52,13.40?z=12 geo:49.49,8.47?z=12"
+      picker1.save_custom_fields
+      Fabricate(:pickup_offer, donation: donation, user: picker1)
+      Fabricate(:pickup_offer, donation: donation, user: picker2)
+
+      sign_in(facilitator)
+      get "/vzekc-verlosung/donations/#{donation.id}/pickup-offers.json"
+
+      distances = response.parsed_body["offers"].to_h { |o| [o["user"]["id"], o["distance_km"]] }
+      expect(distances[picker1.id]).to be_within(0.5).of(17.4)
+      expect(distances[picker2.id]).to be_nil
+    end
   end
 
   describe "#assign" do

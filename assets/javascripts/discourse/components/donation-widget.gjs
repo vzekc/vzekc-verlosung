@@ -16,6 +16,7 @@ import { i18n } from "discourse-i18n";
 import LocationMapLink from "./location-map-link";
 import AssignOfferModal from "./modal/assign-offer-modal";
 import OnsiteLotteryModal from "./modal/onsite-lottery-modal";
+import OfferDistance from "./offer-distance";
 import PickupStats from "./pickup-stats";
 
 /**
@@ -655,6 +656,12 @@ export default class DonationWidget extends Component {
                       {{formatUsername this.assignedOffer.user.username}}
                     </span>
                   </a>
+                  <OfferDistance
+                    @offer={{this.assignedOffer}}
+                    @offers={{this.pickupOffers}}
+                    @place={{this.donationData.postcode}}
+                    @label={{this.post.topic.title}}
+                  />
                   {{! Only show "Zugewiesen am <datum>" badge when donation is in assigned state }}
                   {{#if (eq this.donationData.state "assigned")}}
                     <span class="offer-state-badge assigned">
@@ -683,6 +690,12 @@ export default class DonationWidget extends Component {
                         {{formatUsername offer.user.username}}
                       </span>
                     </a>
+                    <OfferDistance
+                      @offer={{offer}}
+                      @offers={{this.pickupOffers}}
+                      @place={{this.donationData.postcode}}
+                      @label={{this.post.topic.title}}
+                    />
                   </div>
                 {{/each}}
               </div>
@@ -711,6 +724,12 @@ export default class DonationWidget extends Component {
                           {{formatUsername offer.user.username}}
                         </span>
                       </a>
+                      <OfferDistance
+                        @offer={{offer}}
+                        @offers={{this.pickupOffers}}
+                        @place={{this.donationData.postcode}}
+                        @label={{this.post.topic.title}}
+                      />
                       {{#if (eq offer.state "assigned")}}
                         <span class="offer-state-badge assigned">
                           ({{i18n "vzekc_verlosung.donation.state.assigned"}})

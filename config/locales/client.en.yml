@@ -431,6 +431,8 @@ en:
         assign: "Assign"
         auto_assign: "Auto-assign"
         pickup_balance_rule: "Auto-assignment prefers whoever passes donations on: over the last 24 months, every donation kept counts +1, every donation raffled off −1, a lottery with a pickup packet 0. The lowest balance wins; ties are drawn by lot."
+        offer_distance: "%{distance} km"
+        offer_distance_title: "Distance from home location (straight line) – show on the member map"
         pickup_stats:
           balance: "Pickup balance %{balance}"
           rule: "Last 24 months: kept +1, raffled off −1, raffled with pickup packet 0, undecided +1. Auto-assignment prefers the lowest balance."

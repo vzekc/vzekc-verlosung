@@ -1,8 +1,8 @@
 import Component from "@glimmer/component";
 import { service } from "@ember/service";
 import icon from "discourse/helpers/d-icon";
-import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
+import memberMapUrl from "../lib/member-map-url";
 
 /**
  * Displays a location/postcode linking to the member map, which shows the
@@ -23,11 +23,7 @@ export default class LocationMapLink extends Component {
     if (!this.siteSettings.vzekc_map_enabled) {
       return null;
     }
-    const params = new URLSearchParams({ target: this.args.postcode });
-    if (this.args.label) {
-      params.set("target_label", this.args.label);
-    }
-    return getURL(`/member-map?${params.toString()}`);
+    return memberMapUrl({ place: this.args.postcode, label: this.args.label });
   }
 
   <template>

@@ -78,6 +78,10 @@ module VzekcVerlosung
     #
     # @param donation_id [Integer] Donation ID
     #
+    # Each offer carries distance_km, the straight-line distance from the
+    # offerer's nearest home location on the member map to the donation, or
+    # nil while the donation is not geocoded or the offerer has no location.
+    #
     # @return [JSON] Array of pickup offers
     def index
       donation = Donation.find(params[:donation_id])
@@ -89,8 +93,18 @@ module VzekcVerlosung
           donation.pickup_offers.includes(:user).active.order(created_at: :asc)
         end
 
-      stats = PickupOffer.pickup_stats(offers.map(&:user_id))
-      render json: { offers: offers.map { |o| serialize_offer(o, stats[o.user_id]) } }
+      donation.schedule_geocoding
+      user_ids = offers.map(&:user_id)
+      stats = PickupOffer.pickup_stats(user_ids)
+      distances = Geo.home_distances_km(user_ids, donation.latitude, donation.longitude)
+      render json: {
+               offers:
+                 offers.map do |o|
+                   serialize_offer(o, stats[o.user_id]).merge(
+                     distance_km: distances[o.user_id]&.round(1),
+                   )
+                 end,
+             }
     end
 
     # PUT /vzekc-verlosung/pickup-offers/:id/assign

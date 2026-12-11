@@ -43,6 +43,24 @@ module VzekcVerlosung
     validates :creator_user_id, presence: true
     validate :ensure_exclusive_outcome
 
+    after_commit :schedule_geocoding, if: :saved_change_to_postcode?
+
+    GEOCODING_RETRY_INTERVAL = 1.hour
+
+    # Whether latitude/longitude are missing or belong to an earlier postcode
+    def needs_geocoding?
+      geocoded_postcode != postcode
+    end
+
+    # Enqueues geocoding of the postcode, at most once per retry interval, so
+    # an unreachable Nominatim is not asked again on every page view.
+    def schedule_geocoding
+      return unless needs_geocoding?
+      key = "vzekc_verlosung_geocode_donation_#{id}"
+      return unless Discourse.redis.set(key, "1", ex: GEOCODING_RETRY_INTERVAL.to_i, nx: true)
+      Jobs.enqueue(:vzekc_verlosung_geocode_donation, donation_id: id)
+    end
+
     private
 
     # Ensure a donation can have at most one outcome:
@@ -455,7 +473,10 @@ end
 #  donor_company              :string
 #  donor_email                :string
 #  donor_name                 :string
+#  geocoded_postcode          :string
 #  last_reminded_at           :datetime
+#  latitude                   :float
+#  longitude                  :float
 #  postcode                   :string           not null
 #  published_at               :datetime
 #  state                      :string           default("draft"), not null
