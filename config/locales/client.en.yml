@@ -21,11 +21,8 @@ en:
         vzekc_verlosung_new_pickup_offer: "%{display_username} offered pickup"
         vzekc_verlosung_new_lottery_interest: "%{display_username} interested in lottery"
     vzekc_verlosung:
-      map_providers:
-        google: "Google Maps"
-        openstreetmap: "OpenStreetMap"
-        apple: "Apple Maps"
-        bing: "Bing Maps"
+      location_map_link:
+        title: "Show on the member map with the distance to your home location"
       nav:
         section_title: "Lotteries"
         verlosungen: "Lotteries"

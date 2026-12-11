@@ -21,11 +21,8 @@ de:
         vzekc_verlosung_new_pickup_offer: "%{display_username} bietet Abholung an"
         vzekc_verlosung_new_lottery_interest: "%{display_username} interessiert an Verlosung"
     vzekc_verlosung:
-      map_providers:
-        google: "Google Maps"
-        openstreetmap: "OpenStreetMap"
-        apple: "Apple Maps"
-        bing: "Bing Maps"
+      location_map_link:
+        title: "Auf der Mitgliederkarte anzeigen, mit Entfernung zu deinem Heimatstandort"
       display_mode:
         datum: "Datum"
         countdown: "Countdown"

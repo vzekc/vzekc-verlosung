@@ -626,7 +626,10 @@ export default class DonationWidget extends Component {
             </div>
             {{#if this.donationData.postcode}}
               <div class="donation-location">
-                <LocationMapLink @postcode={{this.donationData.postcode}} />
+                <LocationMapLink
+                  @postcode={{this.donationData.postcode}}
+                  @label={{this.post.topic.title}}
+                />
               </div>
             {{/if}}
           </div>

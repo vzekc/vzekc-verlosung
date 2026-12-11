@@ -158,7 +158,10 @@ export default class ActiveDonationsList extends Component {
                 </div>
                 {{#if donation.postcode}}
                   <div class="donation-detail donation-location">
-                    <LocationMapLink @postcode={{donation.postcode}} />
+                    <LocationMapLink
+                      @postcode={{donation.postcode}}
+                      @label={{donation.title}}
+                    />
                   </div>
                 {{/if}}
               </div>

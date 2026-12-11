@@ -1,104 +1,52 @@
 import Component from "@glimmer/component";
+import { service } from "@ember/service";
 import icon from "discourse/helpers/d-icon";
+import getURL from "discourse/lib/get-url";
 import { i18n } from "discourse-i18n";
 
 /**
- * Displays a location/postcode with dropdown links to map providers
+ * Displays a location/postcode linking to the member map, which shows the
+ * place together with the viewer's home location and the distance between them
  *
  * @component LocationMapLink
- * @param {string} postcode - The postcode to display and link to maps
+ * @param {string} postcode - The postcode/place to display and show on the map
+ * @param {string} [label] - Name of what is located there, e.g. the donation title
  */
 export default class LocationMapLink extends Component {
-  /**
-   * Google Maps search URL
-   * @returns {string}
-   */
-  get googleMapsUrl() {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(this.args.postcode)}`;
-  }
+  @service siteSettings;
 
   /**
-   * OpenStreetMap search URL
-   * @returns {string}
+   * Member map URL centered on the location
+   * @returns {string|null} null when the member map plugin is disabled
    */
-  get openStreetMapUrl() {
-    return `https://www.openstreetmap.org/search?query=${encodeURIComponent(this.args.postcode)}`;
-  }
-
-  /**
-   * Apple Maps search URL
-   * @returns {string}
-   */
-  get appleMapsUrl() {
-    return `https://maps.apple.com/?q=${encodeURIComponent(this.args.postcode)}`;
-  }
-
-  /**
-   * Bing Maps search URL
-   * @returns {string}
-   */
-  get bingMapsUrl() {
-    return `https://www.bing.com/maps?q=${encodeURIComponent(this.args.postcode)}`;
+  get memberMapUrl() {
+    if (!this.siteSettings.vzekc_map_enabled) {
+      return null;
+    }
+    const params = new URLSearchParams({ target: this.args.postcode });
+    if (this.args.label) {
+      params.set("target_label", this.args.label);
+    }
+    return getURL(`/member-map?${params.toString()}`);
   }
 
   <template>
     <div class="location-map-link">
-      <a
-        href={{this.googleMapsUrl}}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="location-trigger"
-      >
-        {{icon "location-dot"}}
-        <span class="postcode-value">{{@postcode}}</span>
-      </a>
-      <div class="map-providers-dropdown">
-        <div class="dropdown-content">
-          <div class="dropdown-arrow"></div>
-          <ul class="map-providers-list">
-            <li>
-              <a
-                href={{this.googleMapsUrl}}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{icon "map"}}
-                {{i18n "vzekc_verlosung.map_providers.google"}}
-              </a>
-            </li>
-            <li>
-              <a
-                href={{this.openStreetMapUrl}}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{icon "map"}}
-                {{i18n "vzekc_verlosung.map_providers.openstreetmap"}}
-              </a>
-            </li>
-            <li>
-              <a
-                href={{this.appleMapsUrl}}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{icon "map"}}
-                {{i18n "vzekc_verlosung.map_providers.apple"}}
-              </a>
-            </li>
-            <li>
-              <a
-                href={{this.bingMapsUrl}}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {{icon "map"}}
-                {{i18n "vzekc_verlosung.map_providers.bing"}}
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
+      {{#if this.memberMapUrl}}
+        <a
+          href={{this.memberMapUrl}}
+          class="location-trigger"
+          title={{i18n "vzekc_verlosung.location_map_link.title"}}
+        >
+          {{icon "location-dot"}}
+          <span class="postcode-value">{{@postcode}}</span>
+        </a>
+      {{else}}
+        <span class="location-trigger">
+          {{icon "location-dot"}}
+          <span class="postcode-value">{{@postcode}}</span>
+        </span>
+      {{/if}}
     </div>
   </template>
 }
