@@ -44,6 +44,7 @@ module VzekcVerlosung
           offerer: current_user,
         },
       )
+      donation.remind_picker_selection!
 
       render json: success_json.merge(offer: serialize_offer(offer))
     rescue ActiveRecord::RecordInvalid => e

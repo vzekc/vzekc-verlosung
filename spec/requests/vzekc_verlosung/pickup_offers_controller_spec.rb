@@ -11,6 +11,36 @@ RSpec.describe VzekcVerlosung::PickupOffersController do
 
   before { SiteSetting.vzekc_verlosung_enabled = true }
 
+  describe "#create" do
+    fab!(:open_donation) do
+      Fabricate(
+        :donation,
+        topic: Fabricate(:topic, user: facilitator),
+        creator_user_id: facilitator.id,
+        state: "open",
+        published_at: 23.hours.ago,
+      )
+    end
+
+    def offer_pickup(user)
+      sign_in(user)
+      post "/vzekc-verlosung/donations/#{open_donation.id}/pickup-offers.json"
+      expect(response.status).to eq(200)
+    end
+
+    it "asks the facilitator to select a picker for offers made after the first day" do
+      expect { offer_pickup(picker1) }.not_to change { Topic.private_messages.count }
+
+      open_donation.update!(published_at: 25.hours.ago)
+      expect { offer_pickup(picker2) }.to change { Topic.private_messages.count }.by(1)
+
+      pm = Topic.private_messages.order(:id).last
+      expect(pm.allowed_users).to include(facilitator)
+      expect(pm.first_post.raw).to include(picker1.username, picker2.username)
+      expect(VzekcVerlosung::Donation.needs_picker_selection_reminder).to be_empty
+    end
+  end
+
   describe "#index" do
     it "includes the pickup statistics for each offerer" do
       Fabricate(:pickup_offer, donation: donation, user: picker1)

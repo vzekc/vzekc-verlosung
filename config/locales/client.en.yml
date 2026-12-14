@@ -443,6 +443,10 @@ en:
         mark_picked_up: "Mark as picked up"
         confirm_assign: "Do you want to assign this donation to this user? This action cannot be undone."
         no_offers: "No pickup offers yet"
+        close_without_pickup: "Close without picker"
+        close_confirm:
+          title: "Close donation offer?"
+          message: "The offer is closed and a reply in the topic says so. A prepared thank-you packet is deleted. You let the donor know yourself. Closing cannot be undone."
         your_offer: "You have offered to pick this up"
         express_interest: "Interested in lottery"
         retract_interest: "Retract interest"
@@ -468,6 +472,7 @@ en:
           assigned: "Assigned"
           picked_up: "Picked up"
           closed: "Picked up"
+          closed_without_pickup: "Closed, no picker"
         assigned_at_date: "Assigned on %{date}"
       onsite_lottery:
         modal_title: "Bring to On-Site Lottery"
@@ -614,7 +619,8 @@ en:
             packet_shipped: "Packet shipped"
             donation_assigned: "Donation assigned"
             draft_reminder: "Draft reminder"
-            donation_reminder: "Donation reminder"
+            donation_select_picker: "Select picker"
+            donation_reminder: "No picker found"
             ending_tomorrow_reminder: "Ending tomorrow"
             ended_reminder: "Lottery ended"
             no_participants_reminder: "No participants"

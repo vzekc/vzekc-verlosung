@@ -487,6 +487,10 @@ de:
         mark_picked_up: "Als abgeholt markieren"
         confirm_assign: "Möchtest Du diesem Benutzer die Spende zuweisen? Diese Aktion kann nicht rückgängig gemacht werden."
         no_offers: "Noch keine Abholangebote"
+        close_without_pickup: "Ohne Abholer schließen"
+        close_confirm:
+          title: "Spendenangebot schließen?"
+          message: "Das Angebot wird geschlossen und im Thema erscheint ein Hinweis darauf. Ein vorbereitetes Dankeschön-Paket wird gelöscht. Dem Spender sagst du selbst ab. Das Schließen lässt sich nicht rückgängig machen."
         your_offer: "Du hast Dich zum Abholen gemeldet"
         express_interest: "bin interessiert"
         retract_interest: "Interesse zurückziehen"
@@ -512,6 +516,7 @@ de:
           assigned: "Zugewiesen"
           picked_up: "Abgeholt"
           closed: "Abgeholt"
+          closed_without_pickup: "Geschlossen, kein Abholer"
         assigned_at_date: "Zugewiesen am %{date}"
       onsite_lottery:
         modal_title: "Zur Präsenzverlosung mitbringen"
@@ -658,7 +663,8 @@ de:
             packet_shipped: "Paket versandt"
             donation_assigned: "Spende zugewiesen"
             draft_reminder: "Entwurf-Erinnerung"
-            donation_reminder: "Spenden-Erinnerung"
+            donation_select_picker: "Abholer auswählen"
+            donation_reminder: "Kein Abholer gefunden"
             ending_tomorrow_reminder: "Endet morgen"
             ended_reminder: "Verlosung beendet"
             no_participants_reminder: "Keine Teilnehmer"

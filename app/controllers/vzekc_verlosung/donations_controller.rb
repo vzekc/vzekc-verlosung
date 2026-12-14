@@ -206,11 +206,11 @@ module VzekcVerlosung
 
     # PUT /vzekc-verlosung/donations/:id/close
     #
-    # Closes a donation (manual close by creator)
+    # Closes an open donation for which the facilitator found no picker
     #
     # @param id [Integer] Donation ID
     #
-    # @return [HTTP 204] No content on success
+    # @return [HTTP 204] No content on success, 422 when the donation is not open
     def close
       donation = Donation.find(params[:id])
 
@@ -220,7 +220,14 @@ module VzekcVerlosung
         )
       end
 
-      donation.close!
+      unless donation.close_without_pickup!
+        return(
+          render_json_error(
+            I18n.t("vzekc_verlosung.errors.donation_not_open"),
+            status: :unprocessable_entity,
+          )
+        )
+      end
 
       head :no_content
     end
@@ -267,6 +274,15 @@ module VzekcVerlosung
       unless guardian.can_manage_donation?(donation) || guardian.can_manage_merch_packets?
         return(
           render_json_error("You don't have permission to manage this donation", status: :forbidden)
+        )
+      end
+
+      if donation.closed_without_pickup?
+        return(
+          render_json_error(
+            I18n.t("vzekc_verlosung.errors.merch_packet_without_pickup"),
+            status: :unprocessable_entity,
+          )
         )
       end
 

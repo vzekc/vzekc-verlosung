@@ -124,8 +124,9 @@ module VzekcVerlosung
         has_onsite_lottery: donation.onsite_lottery_event_id.present?,
         onsite_lottery_event_name: donation.onsite_lottery_event&.name,
         is_facilitator: current_user && donation.creator_user_id == current_user.id,
+        # A donation closed without a pickup has no merch packet to request
         can_manage_merch:
-          current_user &&
+          current_user && (donation.merch_packet.present? || !donation.closed_without_pickup?) &&
             (donation.creator_user_id == current_user.id || guardian.can_manage_merch_packets?),
         merch_packet: build_merch_packet_data(donation),
         category: {

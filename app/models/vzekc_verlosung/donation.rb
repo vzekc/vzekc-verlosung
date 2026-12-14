@@ -25,6 +25,13 @@ module VzekcVerlosung
 
     DONOR_CONTACT_RETENTION = 4.weeks
 
+    # How long pickup offers are collected before the facilitator is asked to
+    # select a picker
+    PICKUP_OFFER_PERIOD = 24.hours
+
+    # How long an offer stays open before the facilitator is advised to close it
+    NO_PICKER_PERIOD = 1.week
+
     belongs_to :topic, optional: true
     belongs_to :facilitator, class_name: "User", foreign_key: :creator_user_id
     belongs_to :erhaltungsbericht_topic, class_name: "Topic", optional: true
@@ -98,12 +105,23 @@ module VzekcVerlosung
               "donor_name IS NOT NULL OR donor_company IS NOT NULL OR donor_email IS NOT NULL",
             )
           }
-    scope :needs_reminder,
+    # Open donations whose collected pickup offers await a selection, once per
+    # donation
+    scope :needs_picker_selection_reminder,
           lambda {
-            open.where("published_at IS NOT NULL").where(
-              "last_reminded_at IS NULL OR last_reminded_at < ?",
-              24.hours.ago,
-            )
+            open
+              .where("published_at < ?", PICKUP_OFFER_PERIOD.ago)
+              .where(picker_selection_reminded_at: nil)
+              .where(id: PickupOffer.pending.select(:donation_id))
+          }
+
+    # Open donations nobody wants to pick up, once per donation
+    scope :needs_no_picker_reminder,
+          lambda {
+            open
+              .where("published_at < ?", NO_PICKER_PERIOD.ago)
+              .where(last_reminded_at: nil)
+              .where.not(id: PickupOffer.pending.select(:donation_id))
           }
     scope :needs_pickup_action_reminder,
           lambda {
@@ -261,6 +279,45 @@ module VzekcVerlosung
     # @return [Boolean] true if successful
     def close!
       update!(state: "closed", closed_at: Time.zone.now)
+    end
+
+    # Ask the facilitator to select a picker, once the period for collecting
+    # pickup offers is over. Each later pickup offer calls this again, so the
+    # facilitator learns about every one of them.
+    def remind_picker_selection!
+      return unless open? && topic && facilitator
+      return if published_at.nil? || published_at > PICKUP_OFFER_PERIOD.ago
+
+      update_column(:picker_selection_reminded_at, Time.zone.now)
+      NotificationService.notify(
+        :donation_select_picker,
+        recipient: facilitator,
+        context: {
+          donation: self,
+        },
+      )
+    end
+
+    # @return [Boolean] true if closed although nobody picked the donation up
+    def closed_without_pickup?
+      closed? && !pickup_offers.exists?(state: %w[assigned picked_up])
+    end
+
+    # Close an open donation for which no picker was found. The pending merch
+    # packet is deleted, because the donor receives it after a pickup, and a
+    # reply by the facilitator tells the members that the offer is closed.
+    #
+    # @return [Boolean] false when the donation is not open
+    def close_without_pickup!
+      closed =
+        with_lock do
+          next false unless open?
+          merch_packet&.destroy! if merch_packet&.pending?
+          close!
+          true
+        end
+      post_closed_without_pickup! if closed
+      closed
     end
 
     # The donor's name, company and email, or nil when none is recorded
@@ -434,6 +491,25 @@ module VzekcVerlosung
       end
     end
 
+    # Post a public German reply by the facilitator that the offer is closed
+    def post_closed_without_pickup!
+      return unless topic && facilitator
+
+      reason = pickup_offers.pending.exists? ? "withdrawn" : "no_picker"
+      PostCreator.create!(
+        facilitator,
+        topic_id: topic_id,
+        raw: I18n.t("vzekc_verlosung.closed_without_pickup_post.#{reason}", locale: :de),
+        skip_validations: true,
+      )
+    rescue StandardError => e
+      # The donation is already closed; a failure to post the reply must not
+      # surface as an error to the facilitator.
+      Rails.logger.error(
+        "[VzekcVerlosung] Failed to post closing reply for donation #{id}: #{e.class}: #{e.message}",
+      )
+    end
+
     # Automatically close donation after pickup
     def close_automatically!
       close! if picked_up?
@@ -473,24 +549,25 @@ end
 #
 # Table name: vzekc_verlosung_donations
 #
-#  id                         :bigint           not null, primary key
-#  closed_at                  :datetime
-#  donor_company              :string
-#  donor_email                :string
-#  donor_name                 :string
-#  geocoded_postcode          :string
-#  last_reminded_at           :datetime
-#  latitude                   :float
-#  longitude                  :float
-#  postcode                   :string           not null
-#  published_at               :datetime
-#  state                      :string           default("draft"), not null
-#  created_at                 :datetime         not null
-#  updated_at                 :datetime         not null
-#  creator_user_id            :bigint           not null
-#  erhaltungsbericht_topic_id :bigint
-#  onsite_lottery_event_id    :bigint
-#  topic_id                   :bigint
+#  id                           :bigint           not null, primary key
+#  closed_at                    :datetime
+#  donor_company                :string
+#  donor_email                  :string
+#  donor_name                   :string
+#  geocoded_postcode            :string
+#  last_reminded_at             :datetime
+#  latitude                     :float
+#  longitude                    :float
+#  picker_selection_reminded_at :datetime
+#  postcode                     :string           not null
+#  published_at                 :datetime
+#  state                        :string           default("draft"), not null
+#  created_at                   :datetime         not null
+#  updated_at                   :datetime         not null
+#  creator_user_id              :bigint           not null
+#  erhaltungsbericht_topic_id   :bigint
+#  onsite_lottery_event_id      :bigint
+#  topic_id                     :bigint
 #
 # Indexes
 #

@@ -65,6 +65,10 @@ module VzekcVerlosung
         delivery: :pm,
         template: "reminders.draft",
       },
+      donation_select_picker: {
+        delivery: :pm,
+        template: "reminders.donation_select_picker",
+      },
       donation_reminder: {
         delivery: :pm,
         template: "reminders.donation",
@@ -315,6 +319,8 @@ module VzekcVerlosung
         build_donation_assigned_pm_data
       when :draft_reminder
         build_draft_reminder_pm_data
+      when :donation_select_picker
+        build_donation_select_picker_pm_data
       when :donation_reminder
         build_donation_reminder_pm_data
       when :ending_tomorrow_reminder
@@ -602,6 +608,38 @@ module VzekcVerlosung
       }
     end
 
+    def build_donation_select_picker_pm_data
+      donation = @context[:donation]
+      topic = donation&.topic
+      offerers = donation&.pickup_offers&.pending&.includes(:user)&.filter_map(&:user)
+
+      return nil unless topic && offerers.present?
+
+      {
+        sender: Discourse.system_user,
+        title:
+          I18n.t(
+            "vzekc_verlosung.reminders.donation_select_picker.title",
+            locale: @recipient.effective_locale,
+            topic_title: topic.title,
+          ),
+        body:
+          I18n.t(
+            "vzekc_verlosung.reminders.donation_select_picker.body",
+            locale: @recipient.effective_locale,
+            count: offerers.size,
+            username: @recipient.username,
+            topic_title: topic.title,
+            topic_url: "#{Discourse.base_url}#{topic.relative_url}",
+            offerers:
+              offerers
+                .map { "- [#{_1.username}](#{Discourse.base_url}/u/#{_1.encoded_username})" }
+                .join("\n"),
+          ),
+        subtype: TopicSubtype.system_message,
+      }
+    end
+
     def build_donation_reminder_pm_data
       donation = @context[:donation]
       topic = donation&.topic
@@ -611,7 +649,11 @@ module VzekcVerlosung
       {
         sender: Discourse.system_user,
         title:
-          I18n.t("vzekc_verlosung.reminders.donation.title", locale: @recipient.effective_locale),
+          I18n.t(
+            "vzekc_verlosung.reminders.donation.title",
+            locale: @recipient.effective_locale,
+            topic_title: topic.title,
+          ),
         body:
           I18n.t(
             "vzekc_verlosung.reminders.donation.body",
@@ -619,9 +661,23 @@ module VzekcVerlosung
             username: @recipient.username,
             topic_title: topic.title,
             topic_url: "#{Discourse.base_url}#{topic.relative_url}",
+            donor_text: donor_text_without_picker(donation),
           ),
         subtype: TopicSubtype.system_message,
       }
+    end
+
+    # The suggested German message to the donor as a Markdown quote
+    def donor_text_without_picker(donation)
+      I18n
+        .t(
+          "vzekc_verlosung.reminders.donation.donor_text",
+          locale: :de,
+          salutation: ["Hallo", donation.donor_name.presence].compact.join(" "),
+          sender: @recipient.name.presence || @recipient.username,
+        )
+        .strip
+        .gsub(/^/, "> ")
     end
 
     def build_ending_tomorrow_reminder_pm_data

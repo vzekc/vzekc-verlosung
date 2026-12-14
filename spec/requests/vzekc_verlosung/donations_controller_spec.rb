@@ -138,6 +138,91 @@ describe VzekcVerlosung::DonationsController do
     end
   end
 
+  describe "#close" do
+    fab!(:topic) { Fabricate(:post, user: facilitator).topic }
+    fab!(:donation) do
+      Fabricate(
+        :donation,
+        topic: topic,
+        creator_user_id: facilitator.id,
+        state: "open",
+        published_at: 8.days.ago,
+        donor_name: "Max Mustermann",
+      )
+    end
+
+    def close
+      put "/vzekc-verlosung/donations/#{donation.id}/close.json"
+    end
+
+    it "closes the offer, tells the members and drops the pending merch packet" do
+      Fabricate(:merch_packet, donation: donation)
+      sign_in(facilitator)
+
+      expect { close }.to change { topic.reload.posts.count }.by(1)
+
+      expect(response.status).to eq(204)
+      expect(donation.reload).to be_closed
+      expect(donation.closed_at).to be_present
+      expect(donation.merch_packet).to be_nil
+      expect(topic.posts.order(:id).last).to have_attributes(
+        user_id: facilitator.id,
+        raw: I18n.t("vzekc_verlosung.closed_without_pickup_post.no_picker", locale: :de),
+      )
+    end
+
+    it "does not claim a missing picker when somebody had offered" do
+      Fabricate(:pickup_offer, donation: donation)
+      sign_in(facilitator)
+
+      close
+
+      expect(topic.posts.order(:id).last.raw).to eq(
+        I18n.t("vzekc_verlosung.closed_without_pickup_post.withdrawn", locale: :de),
+      )
+    end
+
+    it "accepts no merch packet afterwards" do
+      sign_in(facilitator)
+      close
+
+      post "/vzekc-verlosung/donations/#{donation.id}/merch-packet.json",
+           params: Fabricate.attributes_for(:merch_packet).except("donation_id", "state")
+
+      expect(response.status).to eq(422)
+      expect(donation.reload.merch_packet).to be_nil
+    end
+
+    it "keeps a merch packet that was already shipped" do
+      packet = Fabricate(:merch_packet, donation: donation, state: "shipped")
+      sign_in(facilitator)
+
+      close
+
+      expect(packet.reload).to be_persisted
+    end
+
+    it "rejects donations that are not open" do
+      sign_in(facilitator)
+
+      %w[draft assigned closed].each do |state|
+        donation.update!(state: state)
+        expect { close }.not_to change { topic.reload.posts.count }
+        expect(response.status).to eq(422)
+        expect(donation.reload.state).to eq(state)
+      end
+    end
+
+    it "is reserved for the facilitator" do
+      sign_in(other_user)
+
+      close
+
+      expect(response.status).to eq(403)
+      expect(donation.reload).to be_open
+    end
+  end
+
   describe "#import_email" do
     let(:eml) do
       Mail

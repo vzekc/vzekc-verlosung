@@ -204,10 +204,17 @@ export default class ActiveDonationsList extends Component {
                         "vzekc_verlosung.donation.state.picked_up"
                       }}</span>
                   {{else if (eq donation.state "closed")}}
-                    {{icon "circle-check"}}
-                    <span>{{i18n
-                        "vzekc_verlosung.donation.state.closed"
-                      }}</span>
+                    {{#if donation.assigned_picker}}
+                      {{icon "circle-check"}}
+                      <span>{{i18n
+                          "vzekc_verlosung.donation.state.closed"
+                        }}</span>
+                    {{else}}
+                      {{icon "circle-xmark"}}
+                      <span>{{i18n
+                          "vzekc_verlosung.donation.state.closed_without_pickup"
+                        }}</span>
+                    {{/if}}
                   {{/if}}
                 </div>
 

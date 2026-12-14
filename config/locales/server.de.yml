@@ -238,16 +238,52 @@ de:
           %{silence_hint}
         silence_hint: "Du brauchst mehr Zeit, z. B. für eine Restaurierung? [Erinnerungen bis %{deadline} pausieren](%{silence_url})"
         overdue_hint: "Du hast das Paket vor mehr als sechs Monaten erhalten. Die Erinnerungen kommen jetzt wöchentlich, bis der Erhaltungsbericht geschrieben ist."
+      donation_select_picker:
+        title: "Abholer auswählen: %{topic_title}"
+        body:
+          one: |
+            Hallo %{username},
+
+            für das Spendenangebot **[%{topic_title}](%{topic_url})** hat sich jemand gemeldet, der es abholen möchte:
+
+            %{offerers}
+
+            Bitte öffne das Angebot und weise es zu. Der Abholer bekommt dann von dir die Kontaktdaten des Spenders.
+
+            [Spendenangebot öffnen](%{topic_url})
+          other: |
+            Hallo %{username},
+
+            für das Spendenangebot **[%{topic_title}](%{topic_url})** haben sich %{count} Mitglieder gemeldet, die es abholen möchten:
+
+            %{offerers}
+
+            Bitte öffne das Angebot und weise es zu. Der Abholer bekommt dann von dir die Kontaktdaten des Spenders.
+
+            [Spendenangebot öffnen](%{topic_url})
       donation:
-        title: "Erinnerung: Spendenangebot wartet auf Zuweisung"
+        title: "Kein Abholer gefunden: %{topic_title}"
         body: |
           Hallo %{username},
 
-          Das Spendenangebot **%{topic_title}**, das du vermittelst, ist noch offen und wartet darauf, einem Abholer zugewiesen zu werden.
+          für das Spendenangebot **[%{topic_title}](%{topic_url})** hat sich seit einer Woche niemand gemeldet, der es abholen möchte.
 
-          Bitte öffne das Angebot und weise es einem der Interessenten zu, oder schließe es, falls die Spende nicht mehr verfügbar ist.
+          Wenn du nicht länger warten möchtest, sag dem Spender ab und schließe das Angebot mit dem Knopf „Ohne Abholer schließen“. Meldet sich doch noch jemand, kannst du es wie gewohnt zuweisen, solange es offen ist.
+
+          **Textvorschlag für die Absage an den Spender:**
+
+          %{donor_text}
 
           [Spendenangebot öffnen](%{topic_url})
+        donor_text: |
+          %{salutation},
+
+          leider hat sich unter unseren Mitgliedern niemand gefunden, der Ihre Spende abholen kann. Vielleicht probieren Sie es auf den einschlägigen Kleinanzeigenportalen oder auf eBay, dort erreichen Sie ein größeres Publikum.
+
+          Vielen Dank, dass Sie an uns gedacht haben!
+
+          Herzliche Grüße,
+          %{sender}
       donation_picked_up:
         title: "Spende abgeholt - nächste Schritte: %{topic_title}"
         body: |
@@ -303,6 +339,9 @@ de:
 
         Bedingungen und Details findest du im [Verlosungsbeitrag](%{topic_url}).
     packet_fallback_title: "Paket #%{number}"
+    closed_without_pickup_post:
+      no_picker: "Leider hat sich für dieses Angebot kein Abholer gefunden. Ich habe es deshalb geschlossen."
+      withdrawn: "Ich habe dieses Angebot geschlossen, die Spende wird nicht abgeholt."
     assignment_post:
       and: "und"
       manual: "Ich habe diese Spende an %{picker} zugewiesen."
@@ -312,6 +351,8 @@ de:
         two: "%{actor} hat diese Spende automatisch an %{picker} zugewiesen. Die Auswahl erfolgte zufällig zwischen %{candidates}, die beide den niedrigsten Abholsaldo haben (%{balance})."
         many: "%{actor} hat diese Spende automatisch an %{picker} zugewiesen. Die Auswahl erfolgte zufällig zwischen %{candidates}, die alle den niedrigsten Abholsaldo haben (%{balance})."
     errors:
+      merch_packet_without_pickup: "Das Angebot wurde ohne Abholung geschlossen, dafür gibt es kein Dankeschön-Paket."
+      donation_not_open: "Das Spendenangebot ist nicht offen."
       packet_title_required: "Paket %{ordinal} Titel darf nicht entfernt werden. Der Beitrag muss mit einer Überschrift im Format beginnen: # Paket %{ordinal}: Titel"
       packet_ordinal_mismatch: "Paketnummer stimmt nicht überein. Erwartet '# Paket %{expected}:', aber gefunden '# Paket %{actual}:'. Die Paketnummer im Titel muss mit der Datenbank übereinstimmen."
       packet_title_too_short: "Paket Titel muss mindestens %{minimum} Zeichen (ohne Leerzeichen) lang sein."

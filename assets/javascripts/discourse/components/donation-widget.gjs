@@ -35,6 +35,7 @@ export default class DonationWidget extends Component {
   @service currentUser;
   @service appEvents;
   @service composer;
+  @service dialog;
   @service modal;
   @service router;
   @service siteSettings;
@@ -277,6 +278,27 @@ export default class DonationWidget extends Component {
   }
 
   /**
+   * Key of the displayed state; a closed donation nobody picked up has its own
+   *
+   * @type {string}
+   */
+  get stateLabel() {
+    const state = this.donationData.state;
+    return state === "closed" && !this.assignedOffer
+      ? "closed_without_pickup"
+      : state;
+  }
+
+  /**
+   * Check if the user can close the donation without a picker
+   *
+   * @type {boolean}
+   */
+  get canClose() {
+    return this.isFacilitator && this.donationData.state === "open";
+  }
+
+  /**
    * Check if lottery was created from this donation
    *
    * @type {boolean}
@@ -461,6 +483,38 @@ export default class DonationWidget extends Component {
   }
 
   /**
+   * Close the donation because no picker was found, after confirmation
+   */
+  @action
+  async closeWithoutPickup() {
+    if (this.actionInProgress) {
+      return;
+    }
+
+    const confirmed = await this.dialog.confirm({
+      title: i18n("vzekc_verlosung.donation.close_confirm.title"),
+      message: i18n("vzekc_verlosung.donation.close_confirm.message"),
+    });
+    if (!confirmed) {
+      return;
+    }
+
+    this.actionInProgress = true;
+
+    try {
+      await ajax(`/vzekc-verlosung/donations/${this.donationData.id}/close`, {
+        type: "PUT",
+      });
+
+      this.appEvents.trigger("donation:data-changed", this.post.id);
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.actionInProgress = false;
+    }
+  }
+
+  /**
    * Mark donation as picked up
    */
   @action
@@ -629,9 +683,7 @@ export default class DonationWidget extends Component {
             <div class="donation-state">
               <strong>{{i18n "vzekc_verlosung.donation.state.title"}}:</strong>
               {{i18n
-                (concat
-                  "vzekc_verlosung.donation.state." this.donationData.state
-                )
+                (concat "vzekc_verlosung.donation.state." this.stateLabel)
               }}
             </div>
             {{#if this.donationData.postcode}}
@@ -862,6 +914,18 @@ export default class DonationWidget extends Component {
                 @icon="arrow-rotate-left"
                 @disabled={{this.actionInProgress}}
                 class="btn-danger retract-interest-button"
+              />
+            </div>
+          {{/if}}
+
+          {{#if this.canClose}}
+            <div class="donation-actions">
+              <DButton
+                @action={{this.closeWithoutPickup}}
+                @label="vzekc_verlosung.donation.close_without_pickup"
+                @icon="xmark"
+                @disabled={{this.actionInProgress}}
+                class="btn-default close-donation-button"
               />
             </div>
           {{/if}}
