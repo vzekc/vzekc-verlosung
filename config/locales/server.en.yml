@@ -1,6 +1,10 @@
 en:
   site_settings:
     vzekc_verlosung_herold_app_secret: "Signing secret shown by Herold when the forum was registered as an app. While empty, the forum accepts no thread actions."
+    vzekc_verlosung_anthropic_api_key: "Claude API key the forum uses to draft replies to donation offers. While empty, the forum does not offer these actions to Herold. Drafting sends the mail conversation and attached texts and PDFs to Anthropic, but no photos."
+    vzekc_verlosung_donation_reply_cc: "Email addresses a reply draft to a donation offer puts in Cc"
+    vzekc_verlosung_donation_reply_instructions: "Instructions to Claude for reply drafts to donation offers: kinds of reply, content and style"
+    vzekc_verlosung_donation_reply_examples: "Examples of the tone of the reply drafts, each a mail and its reply in the tags of the default value. Keep personal data out."
     vzekc_verlosung_donation_email_template: "Post template for donation offers imported from email ([QUOTE]: the donor's first message, [IMAGES]: the photos from the donor's messages, [POSTCODE]: pickup location)"
     vzekc_verlosung_email_import_club_domains: "Email domains of the club; when importing a donation offer from email, messages sent from them (or from the importing user) count as the facilitator's own"
     vzekc_verlosung_email_import_generic_subjects: "Email subjects that say nothing about the offer (e.g. from the website contact form); they are not suggested as the donation title"
@@ -20,12 +24,16 @@ en:
     herold_app:
       name: "VzEkC donation offers"
       donation_offer_label: "Create donation offer"
+      donation_reply_formal_label: "Draft donation reply (formal)"
+      donation_reply_informal_label: "Draft donation reply (informal)"
+      no_reply_draft: "There is no draft for this conversation: it is not a new donation or sales offer."
       errors:
         signature_invalid: "The request signature is invalid or expired."
         invalid_context: "The request context is missing or has an unsupported version."
         no_messages: "The request contains no messages."
         too_many_messages: "The conversation has too many messages."
         duplicate_invocation: "This conversation was already handed over."
+        draft_failed: "The draft could not be created. Please try again."
     notifications:
       lottery_published: "The lottery '%{topic_title}' has been published and is now active"
       lottery_drawn: "Winners have been drawn for the lottery '%{topic_title}'"

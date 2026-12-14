@@ -1,6 +1,10 @@
 de:
   site_settings:
     vzekc_verlosung_herold_app_secret: "Signier-Geheimnis, das Herold bei der Registrierung des Forums als App angezeigt hat. Solange es leer ist, nimmt das Forum keine Thread-Aktionen an."
+    vzekc_verlosung_anthropic_api_key: "API-Schlüssel für Claude, mit dem das Forum Antworten auf Spendenangebote entwirft. Solange er leer ist, bietet das Forum Herold diese Aktionen nicht an. Beim Entwerfen gehen der Mailverlauf sowie angehängte Texte und PDFs an Anthropic, Fotos nicht."
+    vzekc_verlosung_donation_reply_cc: "E-Mail-Adressen, die ein Antwortentwurf auf ein Spendenangebot in Kopie setzt"
+    vzekc_verlosung_donation_reply_instructions: "Anweisungen an Claude für Antwortentwürfe auf Spendenangebote: Arten der Antwort, Inhalt und Stil"
+    vzekc_verlosung_donation_reply_examples: "Beispiele für den Ton der Antwortentwürfe, jeweils eine Mail und die Antwort darauf in den Tags des Vorgabewerts. Bitte ohne personenbezogene Daten."
     vzekc_verlosung_donation_email_template: "Beitragsvorlage für aus E-Mails importierte Spendenangebote ([QUOTE]: erste Nachricht des Spenders, [IMAGES]: die Fotos aus den Nachrichten des Spenders, [POSTCODE]: Abholort)"
     vzekc_verlosung_email_import_club_domains: "E-Mail-Domains des Vereins; beim Import eines Spendenangebots gelten Nachrichten von diesen Absendern (oder vom importierenden Benutzer) als eigene Nachrichten des Vermittlers"
     vzekc_verlosung_email_import_generic_subjects: "E-Mail-Betreffs ohne Aussage über das Angebot (z. B. vom Kontaktformular der Website); sie werden nicht als Titel der Spende vorgeschlagen"
@@ -20,12 +24,16 @@ de:
     herold_app:
       name: "VzEkC-Spendenangebote"
       donation_offer_label: "Spendenangebot erstellen"
+      donation_reply_formal_label: "Spendenantwort entwerfen (Sie)"
+      donation_reply_informal_label: "Spendenantwort entwerfen (Du)"
+      no_reply_draft: "Für diesen Verlauf gibt es keinen Entwurf: Es ist kein neues Spenden- oder Verkaufsangebot."
       errors:
         signature_invalid: "Die Signatur der Anfrage ist ungültig oder abgelaufen."
         invalid_context: "Der Kontext der Anfrage fehlt oder hat eine nicht unterstützte Version."
         no_messages: "Die Anfrage enthält keine Nachrichten."
         too_many_messages: "Der Verlauf enthält zu viele Nachrichten."
         duplicate_invocation: "Dieser Verlauf wurde bereits übergeben."
+        draft_failed: "Der Entwurf ist nicht zustande gekommen. Bitte versuche es noch einmal."
     notifications:
       lottery_published: "Die Verlosung '%{topic_title}' wurde veröffentlicht und ist jetzt aktiv"
       lottery_drawn: "Die Gewinner für die Verlosung '%{topic_title}' wurden gezogen"

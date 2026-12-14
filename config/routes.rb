@@ -47,6 +47,10 @@ VzekcVerlosung::Engine.routes.draw do
   post "/donations" => "donations#create"
   post "/donations/import-email" => "donations#import_email"
   post "/herold/actions/donation-offer" => "herold_app#donation_offer"
+  post "/herold/actions/donation-reply/:form" => "herold_app#donation_reply",
+       :constraints => {
+         form: /formal|informal/,
+       }
   get "/donations/pending" => "donations#pending"
   get "/donations/:id" => "donations#show"
   put "/donations/:id/publish" => "donations#publish"

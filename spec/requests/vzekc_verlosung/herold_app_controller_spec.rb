@@ -37,9 +37,15 @@ describe VzekcVerlosung::HeroldAppController do
     parts.join + "--#{boundary}--\r\n"
   end
 
-  def invoke(body, timestamp: Time.zone.now.to_i, key: secret, invocation_id: SecureRandom.uuid)
+  def invoke(
+    body,
+    timestamp: Time.zone.now.to_i,
+    key: secret,
+    invocation_id: SecureRandom.uuid,
+    path: action_path
+  )
     signature = OpenSSL::HMAC.hexdigest("SHA256", key, "v1:#{timestamp}:#{body}")
-    post action_path,
+    post path,
          params: body,
          headers: {
            "CONTENT_TYPE" => "multipart/form-data; boundary=#{boundary}",
@@ -142,6 +148,105 @@ describe VzekcVerlosung::HeroldAppController do
       invoke(multipart_body([]))
 
       expect(response.status).to eq(422)
+    end
+  end
+
+  describe "the reply actions in the manifest" do
+    def extension_ids
+      get "/.well-known/herold-app.json"
+      response.parsed_body["extensions"].map { _1["id"] }
+    end
+
+    it "offers them once an API key is configured" do
+      expect(extension_ids).to eq(%w[donation-offer])
+
+      SiteSetting.vzekc_verlosung_anthropic_api_key = "test-key"
+
+      expect(extension_ids).to eq(%w[donation-offer donation-reply-formal donation-reply-informal])
+      expect(response.parsed_body["extensions"].last).to include(
+        "result" => "compose_reply",
+        "scopes" => ["thread.raw"],
+        "endpoint" => "/vzekc-verlosung/herold/actions/donation-reply/informal",
+      )
+      response.parsed_body["extensions"].each do |extension|
+        expect(extension["label"].values.map(&:length).max).to be <= 40
+      end
+    end
+  end
+
+  describe "#donation_reply" do
+    let(:reply_path) { "/vzekc-verlosung/herold/actions/donation-reply/informal" }
+    let(:result) do
+      VzekcVerlosung::DonationReplyDraft::Result.new(position: 1, text: "Hallo Erika")
+    end
+
+    before do
+      SiteSetting.vzekc_verlosung_anthropic_api_key = "test-key"
+      SiteSetting.vzekc_verlosung_donation_reply_cc = "info@club.example|Verein <x@club.example>"
+      SiteSetting.login_required = true
+    end
+
+    it "answers with the draft and its Cc and stores nothing" do
+      VzekcVerlosung::DonationReplyDraft
+        .expects(:new)
+        .with { |raws, options| raws == [eml] && options[:form] == "informal" }
+        .returns(stub(call: result))
+
+      invoke(multipart_body([eml]), path: reply_path)
+
+      expect(response.status).to eq(200)
+      expect(response.parsed_body).to eq(
+        "type" => "compose_reply",
+        "message" => 1,
+        "text" => "Hallo Erika",
+        "cc" => ["info@club.example"],
+      )
+      expect(VzekcVerlosung::EmailHandoff.count).to eq(0)
+    end
+
+    it "answers with a notice when the thread is not an offer" do
+      VzekcVerlosung::DonationReplyDraft.any_instance.stubs(:call).returns(nil)
+
+      invoke(multipart_body([eml]), path: reply_path)
+
+      expect(response.parsed_body["type"]).to eq("notice")
+      expect(response.parsed_body["text"]).to be_present
+    end
+
+    it "passes a readable error on when the draft fails" do
+      VzekcVerlosung::DonationReplyDraft
+        .any_instance
+        .stubs(:call)
+        .raises(VzekcVerlosung::DonationReplyDraft::Failed)
+
+      invoke(multipart_body([eml]), path: reply_path)
+
+      expect(response.status).to eq(503)
+      expect(response.parsed_body["error"]).to eq(
+        I18n.t("vzekc_verlosung.herold_app.errors.draft_failed"),
+      )
+    end
+
+    it "rejects a wrong signature and a repeated invocation before drafting" do
+      VzekcVerlosung::DonationReplyDraft.any_instance.expects(:call).once.returns(result)
+
+      invoke(multipart_body([eml]), path: reply_path, key: "other")
+      expect(response.status).to eq(401)
+
+      body = multipart_body([eml], invocation_id: SecureRandom.uuid)
+      invoke(body, path: reply_path)
+      expect(response.status).to eq(200)
+      invoke(body, path: reply_path)
+      expect(response.status).to eq(409)
+    end
+
+    it "returns 404 without an API key and for an unknown form" do
+      invoke(multipart_body([eml]), path: "/vzekc-verlosung/herold/actions/donation-reply/other")
+      expect(response.status).to eq(404)
+
+      SiteSetting.vzekc_verlosung_anthropic_api_key = ""
+      invoke(multipart_body([eml]), path: reply_path)
+      expect(response.status).to eq(404)
     end
   end
 

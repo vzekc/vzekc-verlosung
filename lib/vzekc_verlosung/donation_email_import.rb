@@ -58,11 +58,14 @@ module VzekcVerlosung
         :text,
         :images,
         :club,
+        :position,
+        :full_text,
+        :files,
         keyword_init: true,
       )
 
     # @param raw_messages [Array<String>] RFC 822 sources of the thread's messages
-    # @param user [User] The importing facilitator; owns the created uploads
+    # @param user [User, nil] The importing facilitator; owns the created uploads
     def initialize(raw_messages, user)
       @raw_messages = raw_messages
       @user = user
@@ -72,7 +75,7 @@ module VzekcVerlosung
     #
     # @return [Hash] title, pickup_location, donor, raw, skipped_images, messages
     def call
-      messages = parse_messages
+      messages = parse_messages.uniq { |m| [m.from_email, m.text] }
       return nil if messages.empty?
 
       donor_messages = messages.reject(&:club)
@@ -101,17 +104,22 @@ module VzekcVerlosung
       }
     end
 
-    private
-
+    # The thread's messages in chronological order. `position` is the 1-based
+    # index in the raw messages, `full_text` the body including quoted text and
+    # `files` the attachments other than images.
+    #
+    # @return [Array<Message>]
     def parse_messages
       @raw_messages
-        .filter_map { |raw| parse_message(raw) }
-        .uniq { |m| [m.from_email, m.text] }
+        .each_with_index
+        .filter_map { |raw, index| parse_message(raw, index + 1) }
         .sort_by { |m| m.date || Time.zone.at(0) }
     end
 
+    private
+
     # A message that cannot be parsed is skipped so the rest of the thread still imports.
-    def parse_message(raw)
+    def parse_message(raw, position)
       receiver = Email::Receiver.new(raw)
       mail = receiver.mail
       from = mail[:from]
@@ -127,6 +135,9 @@ module VzekcVerlosung
         text: own_text(receiver, mail).scrub,
         images: image_parts(mail),
         club: club_address?(email),
+        position: position,
+        full_text: body_text(receiver, mail).scrub.strip,
+        files: file_parts(mail),
       )
     rescue Email::Receiver::EmptyEmailError
       nil
@@ -137,6 +148,16 @@ module VzekcVerlosung
 
     # The text written in this message, without quoted earlier messages.
     def own_text(receiver, mail)
+      lines = []
+      body_text(receiver, mail).each_line(chomp: true) do |line|
+        break if line.gsub(/[*_\\]/, "").match?(REPLY_HEADER)
+        next if line.lstrip.start_with?(">") || line.match?(EMPTY_TABLE_ROW)
+        lines << line.rstrip
+      end
+      lines.join("\n").gsub(/\n{3,}/, "\n\n").strip
+    end
+
+    def body_text(receiver, mail)
       body =
         if mail.html_part || (!mail.multipart? && mail.content_type.to_s.include?("text/html"))
           html = receiver.fix_charset(mail.html_part || mail)
@@ -146,16 +167,7 @@ module VzekcVerlosung
           unflow(receiver.fix_charset(part).to_s, part&.content_type.to_s)
         end
 
-      lines = []
-      body
-        .gsub("\r\n", "\n")
-        .tr(" ", " ")
-        .each_line(chomp: true) do |line|
-          break if line.gsub(/[*_\\]/, "").match?(REPLY_HEADER)
-          next if line.lstrip.start_with?(">") || line.match?(EMPTY_TABLE_ROW)
-          lines << line.rstrip
-        end
-      lines.join("\n").gsub(/\n{3,}/, "\n\n").strip
+      body.gsub("\r\n", "\n").tr(" ", " ")
     end
 
     # Some mail clients send the whole message body as a <pre> block. Its lines
@@ -208,6 +220,10 @@ module VzekcVerlosung
       end
     end
 
+    def file_parts(mail)
+      mail.attachments.reject { |part| part.mime_type.to_s.start_with?("image/") }
+    end
+
     def club_address?(email)
       return true if user_emails.include?(email)
       domain = email.split("@").last
@@ -215,7 +231,7 @@ module VzekcVerlosung
     end
 
     def user_emails
-      @user_emails ||= @user.user_emails.pluck(:email).map(&:downcase)
+      @user_emails ||= @user ? @user.user_emails.pluck(:email).map(&:downcase) : []
     end
 
     def club_domains

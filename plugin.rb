@@ -8,6 +8,12 @@
 # url: https://github.com/vzekc/vzekc-verlosung
 # required_version: 2.7.0
 
+# The Anthropic SDK with the dependencies Discourse does not bundle. Loaded on
+# first use by VzekcVerlosung::DonationReplyDraft.
+gem "opentelemetry-api", "1.12.0", require: false
+gem "standardwebhooks", "1.4.2", require: false
+gem "anthropic", "2.20.0", require: false
+
 enabled_site_setting :vzekc_verlosung_enabled
 
 register_asset "stylesheets/vzekc-verlosung.scss"
@@ -138,6 +144,7 @@ add_admin_route "vzekc_verlosung.admin.notification_logs.nav_title",
                 use_new_show_route: true
 
 require_relative "lib/vzekc_verlosung/donation_email_import"
+require_relative "lib/vzekc_verlosung/donation_reply_draft"
 require_relative "lib/vzekc_verlosung/engine"
 require_relative "lib/vzekc_verlosung/geo"
 require_relative "lib/vzekc_verlosung/guardian_extensions"
