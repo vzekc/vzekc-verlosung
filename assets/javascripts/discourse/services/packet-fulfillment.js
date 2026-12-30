@@ -278,43 +278,41 @@ export default class PacketFulfillmentService extends Service {
 
   /**
    * Mark a specific winner entry as shipped (with tracking info modal).
-   * Uses a callback since the modal is asynchronous.
    *
    * @param {number} postId
    * @param {Object} entry - The winner entry
    * @param {Object} opts
    * @param {string} opts.packetTitle
-   * @param {Function} opts.onComplete - Called with API result or null
+   * @param {Function} opts.onComplete - Called once with the API result, or null
+   *   when the modal was dismissed or the request failed
    */
-  markEntryAsShipped(postId, entry, { packetTitle, onComplete } = {}) {
+  async markEntryAsShipped(postId, entry, { packetTitle, onComplete } = {}) {
     if (!entry) {
       return;
     }
 
-    this.modal.show(MarkShippedModal, {
-      model: {
-        winnerUsername: entry.username,
-        packetTitle,
-        onConfirm: async (trackingInfo) => {
-          try {
-            const result = await ajax(
-              `/vzekc-verlosung/packets/${postId}/mark-shipped`,
-              {
-                type: "POST",
-                data: {
-                  instance_number: entry.instance_number,
-                  tracking_info: trackingInfo || null,
-                },
-              }
-            );
-            onComplete?.(result);
-          } catch (error) {
-            popupAjaxError(error);
-            onComplete?.(null);
-          }
-        },
-      },
+    const closeData = await this.modal.show(MarkShippedModal, {
+      model: { winnerUsername: entry.username, packetTitle },
     });
+
+    if (!closeData?.confirmed) {
+      onComplete?.(null);
+      return;
+    }
+
+    let result = null;
+    try {
+      result = await ajax(`/vzekc-verlosung/packets/${postId}/mark-shipped`, {
+        type: "POST",
+        data: {
+          instance_number: entry.instance_number,
+          tracking_info: closeData.trackingInfo || null,
+        },
+      });
+    } catch (error) {
+      popupAjaxError(error);
+    }
+    onComplete?.(result);
   }
 
   /**

@@ -7,12 +7,12 @@ import DModal from "discourse/components/d-modal";
 import { i18n } from "discourse-i18n";
 
 /**
- * Modal component for marking a packet as shipped with optional tracking info
+ * Modal component for marking a packet as shipped with optional tracking info.
+ * Confirming closes the modal with `{ confirmed: true, trackingInfo }`.
  *
  * @component MarkShippedModal
  * @param {Object} model.winnerUsername - Winner's username
  * @param {string} model.packetTitle - Packet title
- * @param {Function} model.onConfirm - Callback with tracking info
  */
 export default class MarkShippedModal extends Component {
   @tracked trackingInfo = "";
@@ -24,8 +24,7 @@ export default class MarkShippedModal extends Component {
 
   @action
   confirm() {
-    this.args.model.onConfirm(this.trackingInfo);
-    this.args.closeModal();
+    this.args.closeModal({ confirmed: true, trackingInfo: this.trackingInfo });
   }
 
   <template>
