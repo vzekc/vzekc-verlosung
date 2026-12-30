@@ -47,7 +47,7 @@ module VzekcVerlosung
         lotteries_with_pending.includes(
           :topic,
           lottery_packets: {
-            lottery_packet_winners: :winner,
+            lottery_packet_winners: [:winner, { packet_transfers: :from_user }],
           },
         ).order(drawn_at: :desc)
 
@@ -152,6 +152,7 @@ module VzekcVerlosung
         abholerpaket: packet.abholerpaket,
         note: entry.note,
         username: entry.winner.username,
+        transferred_from: entry.transferred_from_username,
       }
     end
 

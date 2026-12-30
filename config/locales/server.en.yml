@@ -83,6 +83,27 @@ en:
           Please mark the packet as "Received" once it arrives.
 
           **[→ Open lottery](%{lottery_url})**
+      packet_transfer_received:
+        title: "Packet for you: %{packet_title}"
+        body: |
+          Hello %{username},
+
+          %{previous_winner} is passing on the packet **%{packet_title}** from the lottery **[%{lottery_title}](%{lottery_url})**, and you are getting it.
+
+          %{reason}
+
+          **Reply directly to this message** to arrange the handover, or if you do not want the packet.
+        report_required: "Please write a reception report once you have received the packet."
+      packet_transfer_given:
+        title: "Your prize was passed on: %{packet_title}"
+        body: |
+          Hello %{username},
+
+          I have passed on your packet **%{packet_title}** from the lottery **[%{lottery_title}](%{lottery_url})** to %{new_winner}.
+
+          %{reason}
+
+          There is nothing more for you to do, and you do not need to write a reception report. If this was not agreed with you, please reply to this message.
       packet_unclaimed:
         body: |
           Hello %{username},
@@ -341,6 +362,14 @@ en:
         two: "%{actor} automatically assigned this donation to %{picker}. The pick was made randomly between %{candidates}, who both have the lowest pickup balance (%{balance})."
         many: "%{actor} automatically assigned this donation to %{picker}. The pick was made randomly between %{candidates}, who all have the lowest pickup balance (%{balance})."
     errors:
+      transfer:
+        not_found: "The packet was not found."
+        not_owner: "Only the lottery owner can pass on a packet."
+        not_transferable: "The packet can no longer be passed on. This is only possible after the drawing and before it is marked as shipped, handed over or unclaimed."
+        reason_missing: "Please enter a reason."
+        reason_too_long: "The reason can be at most %{count} characters long."
+        recipient_not_allowed: "This user cannot take part in lotteries."
+        recipient_already_winner: "This user has already won the packet."
       merch_packet_without_pickup: "The offer was closed without a pickup, so there is no thank-you packet for it."
       donation_not_open: "The donation offer is not open."
       packet_title_required: "Packet %{ordinal} title cannot be removed. The post must start with a heading in the format: # Paket %{ordinal}: Title"

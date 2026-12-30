@@ -232,6 +232,49 @@ export default class WinnerPmPackets extends Component {
   }
 
   @action
+  canTransfer(packet) {
+    return this.packetFulfillment.canTransferEntry(packet.winner, {
+      isLotteryOwner: true,
+      isAbholerpaket: packet.abholerpaket,
+      isActionInProgress: this._isActionInProgress(
+        packet.post_id,
+        packet.winner.instance_number
+      ),
+    });
+  }
+
+  @action
+  async handleTransfer(packet) {
+    const entry = packet.winner;
+    if (this._isActionInProgress(packet.post_id, entry.instance_number)) {
+      return;
+    }
+
+    this.markingShipped = {
+      postId: packet.post_id,
+      instanceNumber: entry.instance_number,
+    };
+
+    try {
+      const result = await this.packetFulfillment.transferEntry(
+        packet.post_id,
+        entry,
+        { packetTitle: packet.title }
+      );
+      if (result) {
+        // The packet now belongs to the PM with the new winner
+        this.packets = this.packets.filter((p) => p !== packet);
+        this.appEvents.trigger("lottery:fulfillment-changed", {
+          postId: packet.post_id,
+          winners: result.winners,
+        });
+      }
+    } finally {
+      this.markingShipped = null;
+    }
+  }
+
+  @action
   onTopicChanged() {
     this.packets = this.args.outletArgs?.topic?.winner_pm_packets || [];
     this.editingNotePostId = null;
@@ -361,6 +404,12 @@ export default class WinnerPmPackets extends Component {
                   </UserLink>
                 </span>
 
+                {{#if packet.winner.transferred_from}}
+                  <span class="transferred-from">({{i18n
+                      "vzekc_verlosung.transfer.transferred_from"
+                      username=packet.winner.transferred_from
+                    }})</span>
+                {{/if}}
                 <span class="winner-fulfillment-status">
                   {{#if
                     (and
@@ -459,6 +508,16 @@ export default class WinnerPmPackets extends Component {
                       @disabled={{this.markingShipped}}
                       class="btn-small btn-default mark-handed-over-inline-button"
                       title={{i18n "vzekc_verlosung.handover.mark_handed_over"}}
+                    />
+                  {{/if}}
+                  {{#if (this.canTransfer packet)}}
+                    <DButton
+                      @action={{fn this.handleTransfer packet}}
+                      @icon="right-left"
+                      @label="vzekc_verlosung.transfer.transfer"
+                      @disabled={{this.markingShipped}}
+                      class="btn-small btn-default transfer-inline-button"
+                      title={{i18n "vzekc_verlosung.transfer.title"}}
                     />
                   {{/if}}
                 </span>

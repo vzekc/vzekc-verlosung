@@ -95,7 +95,7 @@ module VzekcVerlosung
             "vzekc_verlosung_lottery_packets.id",
             "vzekc_verlosung_lottery_packets.post_id",
             "vzekc_verlosung_lottery_packets.quantity",
-            :winner_user_id,
+            Arel.sql(LotteryPacketWinner::DRAWN_WINNER_USER_ID_SQL),
           )
 
       return { luck: 0, wins: 0, expected: 0, participated: 0 } if finished_winner_entries.empty?

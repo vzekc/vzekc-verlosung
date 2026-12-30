@@ -292,6 +292,14 @@ de:
         confirm_button: "Als erhalten markieren"
         success_title: "Erfolg"
         success_message: "Das Paket wurde als erhalten markiert."
+      transfer:
+        transfer: "Weitergeben"
+        title: "Paket an ein anderes Mitglied weitergeben"
+        description: "%{winner} gibt das Paket '%{packet}' ab. Das andere Mitglied übernimmt Abholung und Erhaltungsbericht."
+        recipient_label: "Neuer Empfänger"
+        reason_label: "Begründung"
+        reason_help: "Beide erhalten eine Nachricht mit der Begründung."
+        transferred_from: "weitergegeben von %{username}"
       unclaimed:
         mark_unclaimed: "Als nicht abgeholt markieren"
         confirm_message: "Bist du sicher, dass du das Paket '%{packet}' als nicht von %{winner} abgeholt markieren möchtest? Das bedeutet, dass der Gewinner das Paket nicht abgeholt hat und es nicht erhalten wird."
@@ -661,6 +669,8 @@ de:
             did_not_win: "Nicht gewonnen"
             winner_pm: "Gewinner-Nachricht"
             packet_shipped: "Paket versandt"
+            packet_transfer_received: "Paket erhalten (Weitergabe)"
+            packet_transfer_given: "Paket weitergegeben"
             donation_assigned: "Spende zugewiesen"
             draft_reminder: "Entwurf-Erinnerung"
             donation_select_picker: "Abholer auswählen"

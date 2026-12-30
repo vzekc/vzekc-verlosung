@@ -83,6 +83,27 @@ de:
           Bitte markiere das Paket als "Erhalten", sobald es bei dir angekommen ist.
 
           **[→ Verlosung öffnen](%{lottery_url})**
+      packet_transfer_received:
+        title: "Paket für dich: %{packet_title}"
+        body: |
+          Hallo %{username},
+
+          %{previous_winner} gibt das Paket **%{packet_title}** aus der Verlosung **[%{lottery_title}](%{lottery_url})** weiter, und du bekommst es.
+
+          %{reason}
+
+          **Antworte direkt auf diese Nachricht**, um die Übergabe zu besprechen oder wenn du das Paket nicht haben möchtest.
+        report_required: "Bitte schreibe einen Erhaltungsbericht, sobald du das Paket erhalten hast."
+      packet_transfer_given:
+        title: "Dein Gewinn wurde weitergegeben: %{packet_title}"
+        body: |
+          Hallo %{username},
+
+          ich habe dein Paket **%{packet_title}** aus der Verlosung **[%{lottery_title}](%{lottery_url})** an %{new_winner} weitergegeben.
+
+          %{reason}
+
+          Du musst nichts weiter tun, auch keinen Erhaltungsbericht schreiben. Falls das nicht so abgesprochen war, antworte bitte auf diese Nachricht.
       packet_unclaimed:
         body: |
           Hallo %{username},
@@ -351,6 +372,14 @@ de:
         two: "%{actor} hat diese Spende automatisch an %{picker} zugewiesen. Die Auswahl erfolgte zufällig zwischen %{candidates}, die beide den niedrigsten Abholsaldo haben (%{balance})."
         many: "%{actor} hat diese Spende automatisch an %{picker} zugewiesen. Die Auswahl erfolgte zufällig zwischen %{candidates}, die alle den niedrigsten Abholsaldo haben (%{balance})."
     errors:
+      transfer:
+        not_found: "Das Paket wurde nicht gefunden."
+        not_owner: "Nur der Ersteller der Verlosung kann ein Paket weitergeben."
+        not_transferable: "Das Paket kann nicht mehr weitergegeben werden. Das geht nur nach der Ziehung und bevor es versandt, übergeben oder als nicht abgeholt markiert wurde."
+        reason_missing: "Bitte gib eine Begründung an."
+        reason_too_long: "Die Begründung darf höchstens %{count} Zeichen lang sein."
+        recipient_not_allowed: "Dieser Benutzer kann nicht an Verlosungen teilnehmen."
+        recipient_already_winner: "Dieser Benutzer hat das Paket bereits gewonnen."
       merch_packet_without_pickup: "Das Angebot wurde ohne Abholung geschlossen, dafür gibt es kein Dankeschön-Paket."
       donation_not_open: "Das Spendenangebot ist nicht offen."
       packet_title_required: "Paket %{ordinal} Titel darf nicht entfernt werden. Der Beitrag muss mit einer Überschrift im Format beginnen: # Paket %{ordinal}: Titel"

@@ -570,40 +570,46 @@ export default class LotteryIntroSummary extends Component {
   }
 
   /**
-   * Get packets with winners resolved from lottery results JSON
+   * Get packets with their winners for the exported results. The drawn winners
+   * come from the lottery results JSON; for a packet that was passed on, the
+   * entry carries the new winner and the drawn winner's name.
    *
-   * @returns {Array} packets with winners array from results JSON
+   * @returns {Array} packets with a winnerEntries array of
+   *   { username, transferredFrom }
    */
   get packetsWithWinners() {
     const results = this.topic?.lottery_results;
     const regularPackets = this.packets.filter((p) => !p.abholerpaket);
 
-    if (!results?.drawings || !results?.packets) {
-      return regularPackets;
-    }
-
     return regularPackets.map((packet) => {
-      const resultIndex = results.packets.findIndex(
-        (p) => p.id === packet.post_id
-      );
+      const dbWinners =
+        packet.winners || (packet.winner ? [packet.winner] : []);
+      const resultIndex =
+        results?.packets?.findIndex((p) => p.id === packet.post_id) ?? -1;
+      const drawing = results?.drawings?.[resultIndex];
 
-      if (resultIndex >= 0 && results.drawings[resultIndex]) {
-        const drawing = results.drawings[resultIndex];
-        const winners =
-          drawing.winners || (drawing.winner ? [drawing.winner] : []);
+      if (!drawing) {
         return {
           ...packet,
-          winnerUsernames: winners,
-          winnerUsername: winners[0] || null,
+          winnerEntries: dbWinners.map((w) => ({
+            username: w.username,
+            transferredFrom: w.transferred_from,
+          })),
         };
       }
 
-      const dbWinners =
-        packet.winners || (packet.winner ? [packet.winner] : []);
+      const drawnUsernames =
+        drawing.winners || (drawing.winner ? [drawing.winner] : []);
       return {
         ...packet,
-        winnerUsernames: dbWinners.map((w) => w.username),
-        winnerUsername: dbWinners[0]?.username || null,
+        winnerEntries: drawnUsernames.map((username, index) => {
+          const transferred = dbWinners.find(
+            (w) => w.instance_number === index + 1 && w.transferred_from
+          );
+          return transferred
+            ? { username: transferred.username, transferredFrom: username }
+            : { username };
+        }),
       };
     });
   }
@@ -611,24 +617,21 @@ export default class LotteryIntroSummary extends Component {
   @action
   downloadResultsCsv() {
     const packetsWithWinners = this.packetsWithWinners.filter(
-      (p) => p.winnerUsernames?.length > 0 || p.winnerUsername
+      (p) => p.winnerEntries.length > 0
     );
 
-    const header = "Paket-Nr;Paketname;Instanz;Gewinner";
+    const header = "Paket-Nr;Paketname;Instanz;Gewinner;Weitergegeben von";
     const rows = [];
 
     packetsWithWinners.forEach((packet) => {
-      const winners =
-        packet.winnerUsernames ||
-        (packet.winnerUsername ? [packet.winnerUsername] : []);
       const quantity = packet.quantity || 1;
 
-      winners.forEach((winner, index) => {
+      packet.winnerEntries.forEach((winner, index) => {
         const instanceNum = quantity > 1 ? index + 1 : "";
         const title =
           quantity > 1 ? `${quantity}x ${packet.title}` : packet.title;
         rows.push(
-          `${packet.ordinal};"${title.replace(/"/g, '""')}";${instanceNum};"${winner}"`
+          `${packet.ordinal};"${title.replace(/"/g, '""')}";${instanceNum};"${winner.username}";"${winner.transferredFrom || ""}"`
         );
       });
     });
@@ -662,9 +665,7 @@ export default class LotteryIntroSummary extends Component {
     ];
 
     const lines = this.packetsWithWinners.map((packet) => {
-      const winners =
-        packet.winnerUsernames ||
-        (packet.winnerUsername ? [packet.winnerUsername] : []);
+      const winners = packet.winnerEntries;
       const quantity = packet.quantity || 1;
       const title =
         quantity > 1 ? `${quantity}x ${packet.title}` : packet.title;
@@ -674,7 +675,13 @@ export default class LotteryIntroSummary extends Component {
           celebratoryEmojis[
             Math.floor(Math.random() * celebratoryEmojis.length)
           ];
-        const winnerMentions = winners.map((w) => `@${w}`).join(", ");
+        const winnerMentions = winners
+          .map((w) =>
+            w.transferredFrom
+              ? `@${w.username} (weitergegeben von @${w.transferredFrom})`
+              : `@${w.username}`
+          )
+          .join(", ");
         return `#${packet.ordinal} ${title}: ${winnerMentions} ${emoji}`;
       } else {
         return `#${packet.ordinal} ${title}: keine Lose gezogen`;

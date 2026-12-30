@@ -215,6 +215,47 @@ export default class MyLotteriesDashboard extends Component {
   }
 
   @action
+  canTransfer(entry) {
+    return this.packetFulfillment.canTransferEntry(entry, {
+      isLotteryOwner: true,
+      isAbholerpaket: entry.abholerpaket,
+      isActionInProgress: this._isActionInProgress(
+        entry.post_id,
+        entry.instance_number
+      ),
+    });
+  }
+
+  @action
+  async handleTransfer(entry) {
+    if (this._isActionInProgress(entry.post_id, entry.instance_number)) {
+      return;
+    }
+
+    this.actionInProgress = {
+      postId: entry.post_id,
+      instanceNumber: entry.instance_number,
+    };
+
+    try {
+      const result = await this.packetFulfillment.transferEntry(
+        entry.post_id,
+        entry,
+        { packetTitle: entry.title }
+      );
+      if (result) {
+        this.appEvents.trigger("lottery:fulfillment-changed", {
+          postId: entry.post_id,
+          winners: result.winners,
+        });
+        this.args.onFulfillmentChanged?.();
+      }
+    } finally {
+      this.actionInProgress = null;
+    }
+  }
+
+  @action
   noteKey(entry) {
     return `${entry.post_id}_${entry.instance_number}`;
   }
@@ -364,6 +405,12 @@ export default class MyLotteriesDashboard extends Component {
                             {{i18n "vzekc_verlosung.status.won"}}
                           {{/if}}
                         </span>
+                        {{#if entry.transferred_from}}
+                          <span class="transferred-from">({{i18n
+                              "vzekc_verlosung.transfer.transferred_from"
+                              username=entry.transferred_from
+                            }})</span>
+                        {{/if}}
                         {{#if entry.tracking_info}}
                           <span class="tracking-info">
                             {{entry.tracking_info}}
@@ -415,6 +462,16 @@ export default class MyLotteriesDashboard extends Component {
                             @label="vzekc_verlosung.handover.handed_over"
                             @disabled={{this.actionInProgress}}
                             class="btn-small btn-default mark-handed-over-inline-button"
+                          />
+                        {{/if}}
+                        {{#if (this.canTransfer entry)}}
+                          <DButton
+                            @action={{fn this.handleTransfer entry}}
+                            @icon="right-left"
+                            @label="vzekc_verlosung.transfer.transfer"
+                            @disabled={{this.actionInProgress}}
+                            class="btn-small btn-default transfer-inline-button"
+                            title={{i18n "vzekc_verlosung.transfer.title"}}
                           />
                         {{/if}}
                         {{#if (this.canMarkAsUnclaimed entry lottery.drawn_at)}}

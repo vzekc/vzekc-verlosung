@@ -4,6 +4,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import Composer from "discourse/models/composer";
 import I18n, { i18n } from "discourse-i18n";
 import MarkShippedModal from "../components/modal/mark-shipped-modal";
+import TransferPacketModal from "../components/modal/transfer-packet-modal";
 
 /**
  * Service for packet fulfillment actions and permission checks.
@@ -313,6 +314,53 @@ export default class PacketFulfillmentService extends Service {
       popupAjaxError(error);
     }
     onComplete?.(result);
+  }
+
+  /**
+   * Check if the lottery owner can pass a won packet on to another member
+   *
+   * @param {Object} winnerEntry
+   * @param {Object} opts
+   * @param {boolean} opts.isLotteryOwner
+   * @param {boolean} opts.isActionInProgress
+   * @param {boolean} opts.isAbholerpaket
+   * @returns {boolean}
+   */
+  canTransferEntry(
+    winnerEntry,
+    {
+      isLotteryOwner = false,
+      isActionInProgress = false,
+      isAbholerpaket = false,
+    } = {}
+  ) {
+    return (
+      isLotteryOwner &&
+      !isActionInProgress &&
+      !isAbholerpaket &&
+      winnerEntry?.fulfillment_state === "won"
+    );
+  }
+
+  /**
+   * Pass a won packet on to another member (with recipient and reason modal)
+   *
+   * @param {number} postId
+   * @param {Object} entry - The winner entry
+   * @param {Object} opts
+   * @param {string} opts.packetTitle
+   * @returns {Promise<Object|null>} API response or null if dismissed
+   */
+  async transferEntry(postId, entry, { packetTitle } = {}) {
+    const result = await this.modal.show(TransferPacketModal, {
+      model: {
+        postId,
+        instanceNumber: entry.instance_number,
+        winnerUsername: entry.username,
+        packetTitle,
+      },
+    });
+    return result?.winners ? result : null;
   }
 
   /**

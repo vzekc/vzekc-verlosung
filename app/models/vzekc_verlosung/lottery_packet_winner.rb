@@ -12,6 +12,21 @@ module VzekcVerlosung
     # longer be paused.
     REPORT_REMINDER_SILENCE_PERIOD = 6.months
 
+    # SQL for the user drawn as winner: the giver of the first transfer, or the
+    # current winner of a packet that was never passed on.
+    DRAWN_WINNER_USER_ID_SQL = <<~SQL
+      COALESCE(
+        (
+          SELECT transfers.from_user_id
+          FROM vzekc_verlosung_packet_transfers transfers
+          WHERE transfers.lottery_packet_winner_id = vzekc_verlosung_lottery_packet_winners.id
+          ORDER BY transfers.id
+          LIMIT 1
+        ),
+        vzekc_verlosung_lottery_packet_winners.winner_user_id
+      )
+    SQL
+
     # Associations
     belongs_to :lottery_packet, class_name: "VzekcVerlosung::LotteryPacket"
     belongs_to :winner, class_name: "User", foreign_key: :winner_user_id
@@ -23,6 +38,10 @@ module VzekcVerlosung
                class_name: "Topic",
                foreign_key: :winner_pm_topic_id,
                optional: true
+    has_many :packet_transfers,
+             -> { order(:id) },
+             class_name: "VzekcVerlosung::PacketTransfer",
+             dependent: :destroy
 
     # Validations
     validates :lottery_packet_id, presence: true
@@ -152,6 +171,37 @@ module VzekcVerlosung
 
     def mark_unclaimed!(timestamp = Time.zone.now)
       update!(unclaimed_at: timestamp, fulfillment_state: "unclaimed")
+    end
+
+    # Passes the packet on to another member, who takes over collection and the
+    # Erhaltungsbericht. The drawing results keep the drawn winner.
+    #
+    # @param user [User] the new winner
+    # @param by [User] the lottery owner
+    # @param reason [String]
+    # @raise [ActiveRecord::RecordInvalid] when the packet is already on its way
+    #   or the user has already won another instance of it
+    def transfer_to!(user, by:, reason:)
+      with_lock do
+        unless won?
+          errors.add(:fulfillment_state, "must be won")
+          raise ActiveRecord::RecordInvalid.new(self)
+        end
+
+        packet_transfers.create!(
+          from_user_id: winner_user_id,
+          to_user: user,
+          transferred_by: by,
+          reason: reason,
+        )
+        update!(winner: user, winner_pm_topic_id: nil)
+      end
+    end
+
+    # @returns [String, nil] username of the drawn winner of a passed-on packet
+    def transferred_from_username
+      drawn_winner = packet_transfers.first&.from_user
+      drawn_winner.username if drawn_winner && drawn_winner.id != winner_user_id
     end
 
     private

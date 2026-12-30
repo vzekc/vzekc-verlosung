@@ -431,6 +431,66 @@ module VzekcVerlosung
       render json: ticket_packet_status_response(post, current_user)
     end
 
+    # POST /vzekc_verlosung/packets/:post_id/transfer
+    #
+    # Passes a won packet on to another member. The new winner takes over
+    # collection and the Erhaltungsbericht; both users are informed by PM.
+    #
+    # @param post_id [Integer] Post ID of the packet
+    # @param instance_number [Integer] Instance number of the winner entry
+    # @param username [String] The member receiving the packet
+    # @param reason [String] Why the packet is passed on
+    #
+    # @return [JSON] Updated packet status
+    def transfer
+      packet = LotteryPacket.includes(post: :topic).find_by(post_id: params[:post_id])
+      topic = packet&.post&.topic
+      return render_transfer_error(:not_found, status: :not_found) unless topic
+      unless topic.user_id == current_user.id
+        return render_transfer_error(:not_owner, status: :forbidden)
+      end
+      unless packet.lottery.finished? && packet.lottery.drawn? && !packet.abholerpaket
+        return render_transfer_error(:not_transferable)
+      end
+
+      winner_entry =
+        packet.lottery_packet_winners.find_by(instance_number: params[:instance_number].to_i)
+      return render_transfer_error(:not_found, status: :not_found) unless winner_entry
+      return render_transfer_error(:not_transferable) unless winner_entry.won?
+
+      reason = params[:reason].to_s.strip
+      return render_transfer_error(:reason_missing) if reason.blank?
+      if reason.length > PacketTransfer::MAX_REASON_LENGTH
+        return render_transfer_error(:reason_too_long, count: PacketTransfer::MAX_REASON_LENGTH)
+      end
+
+      recipient = User.find_by_username(params[:username].to_s)
+      unless recipient && Guardian.new(recipient).can_participate_in_lotteries? &&
+               !recipient.suspended?
+        return render_transfer_error(:recipient_not_allowed)
+      end
+      if packet.lottery_packet_winners.exists?(winner_user_id: recipient.id)
+        return render_transfer_error(:recipient_already_winner)
+      end
+
+      previous_winner = winner_entry.winner
+      begin
+        winner_entry.transfer_to!(recipient, by: current_user, reason: reason)
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+        return render_transfer_error(:not_transferable)
+      end
+
+      notify_packet_transferred(
+        winner_entry: winner_entry,
+        packet: packet,
+        lottery_topic: topic,
+        previous_winner: previous_winner,
+        reason: reason,
+      )
+
+      render json: ticket_packet_status_response(packet.post, current_user)
+    end
+
     # GET /vzekc_verlosung/packets/:post_id/erhaltungsbericht-draft
     #
     # Returns the data needed to open a prefilled Erhaltungsbericht composer for
@@ -896,9 +956,13 @@ module VzekcVerlosung
 
       # Get packet with winners
       packet =
-        LotteryPacket.includes(lottery_packet_winners: %i[winner erhaltungsbericht_topic]).find_by(
-          post_id: post.id,
-        )
+        LotteryPacket.includes(
+          lottery_packet_winners: [
+            :winner,
+            :erhaltungsbericht_topic,
+            { packet_transfers: :from_user },
+          ],
+        ).find_by(post_id: post.id)
 
       topic = post.topic
 
@@ -911,6 +975,7 @@ module VzekcVerlosung
             username: lpw.winner.username,
             name: lpw.winner.name,
             avatar_template: lpw.winner.avatar_template,
+            transferred_from: lpw.transferred_from_username,
           }
 
           # Include erhaltungsbericht_topic_id if exists
@@ -936,6 +1001,41 @@ module VzekcVerlosung
         users: users,
         winners: winners,
       }
+    end
+
+    def render_transfer_error(key, status: :unprocessable_entity, **args)
+      render_json_error(I18n.t("vzekc_verlosung.errors.transfer.#{key}", **args), status: status)
+    end
+
+    # Informs both users about a transfer. The PM to the new winner becomes the
+    # packet's winner PM. The lottery owner gets no PM from themselves.
+    def notify_packet_transferred(winner_entry:, packet:, lottery_topic:, previous_winner:, reason:)
+      context = {
+        packet: packet,
+        lottery_topic: lottery_topic,
+        sender: current_user,
+        previous_winner: previous_winner,
+        new_winner: winner_entry.winner,
+        reason: reason,
+      }
+
+      if winner_entry.winner != current_user
+        service =
+          NotificationService.notify_and_return(
+            :packet_transfer_received,
+            recipient: winner_entry.winner,
+            context: context,
+          )
+        winner_entry.update!(winner_pm_topic_id: service.pm_post.topic_id) if service.pm_post
+      end
+
+      if previous_winner != current_user
+        NotificationService.notify(
+          :packet_transfer_given,
+          recipient: previous_winner,
+          context: context,
+        )
+      end
     end
 
     # Reply to the winner's existing PM when a packet is marked as unclaimed

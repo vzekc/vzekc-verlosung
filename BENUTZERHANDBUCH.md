@@ -173,6 +173,12 @@ Nach dem Markieren wird das Übergabedatum gespeichert und der Status des Pakets
 
 <img src="docs/images/15-paket-erhalten-status.png" alt="Paket mit &quot;Erhalten am&quot; Status" width="361">
 
+### Paket weitergeben
+
+Verzichtet ein Gewinner zugunsten eines anderen Mitglieds, kannst du das Paket über den Button "Weitergeben" umschreiben. Das geht nach der Ziehung, solange das Paket noch nicht als versandt, übergeben, erhalten oder nicht abgeholt markiert ist. Wähle das Mitglied aus und gib eine Begründung an. Beide erhalten eine persönliche Nachricht mit der Begründung.
+
+Das andere Mitglied übernimmt die Abholung und den Erhaltungsbericht. Am Paket steht danach, von wem es weitergegeben wurde. Das Ergebnis der Ziehung bleibt unverändert.
+
 ### Erinnerungen
 
 Als Verlosungsersteller erhältst du automatische Erinnerungen per persönlicher Nachricht in folgenden Situationen:

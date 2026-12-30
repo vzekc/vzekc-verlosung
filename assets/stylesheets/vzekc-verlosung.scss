@@ -4071,10 +4071,12 @@
 
     .winner-fulfillment-actions {
       display: inline-flex;
+      flex-wrap: wrap;
       gap: 0.35em;
 
       .mark-shipped-inline-button,
       .mark-handed-over-inline-button,
+      .transfer-inline-button,
       .mark-collected-inline-button {
         padding: 0.25em 0.5em;
         font-size: 0.8em;
@@ -4120,5 +4122,22 @@
 .change-end-date-modal {
   .change-end-date-field input {
     width: auto;
+  }
+}
+
+.transferred-from {
+  color: var(--primary-medium);
+  font-size: 0.85em;
+}
+
+.transfer-packet-modal {
+  .transfer-recipient-chooser,
+  .transfer-reason-input {
+    width: 100%;
+  }
+
+  .transfer-reason-help {
+    color: var(--primary-medium);
+    font-size: 0.85em;
   }
 }

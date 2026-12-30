@@ -264,6 +264,14 @@ en:
         confirm_button: "Mark as Received"
         success_title: "Success"
         success_message: "The packet has been marked as received."
+      transfer:
+        transfer: "Pass on"
+        title: "Pass the packet on to another member"
+        description: "%{winner} is giving up the packet '%{packet}'. The other member takes over collection and the reception report."
+        recipient_label: "New recipient"
+        reason_label: "Reason"
+        reason_help: "Both receive a message with the reason."
+        transferred_from: "passed on by %{username}"
       unclaimed:
         mark_unclaimed: "Mark as unclaimed"
         confirm_message: "Are you sure you want to mark the packet '%{packet}' as unclaimed by %{winner}? This means the winner did not collect the packet and will not receive it."
@@ -617,6 +625,8 @@ en:
             did_not_win: "Did not win"
             winner_pm: "Winner message"
             packet_shipped: "Packet shipped"
+            packet_transfer_received: "Packet received (passed on)"
+            packet_transfer_given: "Packet passed on"
             donation_assigned: "Donation assigned"
             draft_reminder: "Draft reminder"
             donation_select_picker: "Select picker"

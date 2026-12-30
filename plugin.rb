@@ -22,6 +22,7 @@ register_asset "stylesheets/donation-widget.scss"
 register_asset "stylesheets/my-lotteries.scss"
 
 register_svg_icon "trophy"
+register_svg_icon "right-left"
 register_svg_icon "dice"
 register_svg_icon "wand-magic-sparkles"
 register_svg_icon "clock"
@@ -560,7 +561,12 @@ after_initialize do
         .lottery_packets
         .includes(
           :post,
-          lottery_packet_winners: %i[winner erhaltungsbericht_topic winner_pm_topic],
+          lottery_packet_winners: [
+            :winner,
+            :erhaltungsbericht_topic,
+            :winner_pm_topic,
+            { packet_transfers: :from_user },
+          ],
           lottery_tickets: :user,
         )
         .order("posts.post_number")
@@ -594,6 +600,7 @@ after_initialize do
               name: lpw.winner.name,
               avatar_template: lpw.winner.avatar_template,
               fulfillment_state: lpw.fulfillment_state,
+              transferred_from: lpw.transferred_from_username,
             }
 
             # Include erhaltungsbericht_topic_id only if topic still exists
@@ -658,6 +665,7 @@ after_initialize do
       VzekcVerlosung::LotteryPacketWinner.where(winner_pm_topic_id: topic.id).includes(
         :winner,
         :erhaltungsbericht_topic,
+        packet_transfers: :from_user,
         lottery_packet: {
           post: :topic,
           lottery: :topic,
@@ -678,6 +686,7 @@ after_initialize do
           name: lpw.winner.name,
           avatar_template: lpw.winner.avatar_template,
           fulfillment_state: lpw.fulfillment_state,
+          transferred_from: lpw.transferred_from_username,
         }
         winner_data[:shipped_at] = lpw.shipped_at if lpw.shipped_at
         winner_data[:collected_at] = lpw.collected_at if lpw.collected_at
@@ -715,7 +724,12 @@ after_initialize do
   ) do
     packet =
       VzekcVerlosung::LotteryPacket.includes(
-        lottery_packet_winners: %i[winner erhaltungsbericht_topic winner_pm_topic],
+        lottery_packet_winners: [
+          :winner,
+          :erhaltungsbericht_topic,
+          :winner_pm_topic,
+          { packet_transfers: :from_user },
+        ],
       ).find_by(post_id: object.id)
     return nil unless packet
 
@@ -745,6 +759,7 @@ after_initialize do
           name: lpw.winner.name,
           avatar_template: lpw.winner.avatar_template,
           fulfillment_state: lpw.fulfillment_state,
+          transferred_from: lpw.transferred_from_username,
         }
 
         # Include erhaltungsbericht_topic_id only if topic still exists

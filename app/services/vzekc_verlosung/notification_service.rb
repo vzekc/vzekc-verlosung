@@ -57,6 +57,14 @@ module VzekcVerlosung
         delivery: :pm,
         template: "notifications.packet_shipped",
       },
+      packet_transfer_received: {
+        delivery: :pm,
+        template: "notifications.packet_transfer_received",
+      },
+      packet_transfer_given: {
+        delivery: :pm,
+        template: "notifications.packet_transfer_given",
+      },
       donation_assigned: {
         delivery: :pm,
         template: "notifications.donation_assigned",
@@ -315,6 +323,8 @@ module VzekcVerlosung
         build_winner_pm_data
       when :packet_shipped
         build_packet_shipped_pm_data
+      when :packet_transfer_received, :packet_transfer_given
+        build_packet_transfer_pm_data
       when :donation_assigned
         build_donation_assigned_pm_data
       when :draft_reminder
@@ -555,6 +565,37 @@ module VzekcVerlosung
             packet_title: packet_title,
           ),
         body: I18n.t("vzekc_verlosung.#{body_key}", **body_params),
+        subtype: nil, # Not a system message, from lottery owner
+      }
+    end
+
+    def build_packet_transfer_pm_data
+      packet = @context[:packet]
+      lottery_topic = @context[:lottery_topic]
+      key = "vzekc_verlosung.notifications.#{@type}"
+      report =
+        if @type == :packet_transfer_received && packet.erhaltungsbericht_required
+          I18n.t("#{key}.report_required", locale: @recipient.effective_locale)
+        end
+
+      {
+        sender: @context[:sender],
+        title:
+          I18n.t("#{key}.title", locale: @recipient.effective_locale, packet_title: packet.title),
+        body: [
+          I18n.t(
+            "#{key}.body",
+            locale: @recipient.effective_locale,
+            username: @recipient.username,
+            previous_winner: @context[:previous_winner].username,
+            new_winner: @context[:new_winner].username,
+            packet_title: packet.title,
+            lottery_title: lottery_topic.title,
+            lottery_url: "#{Discourse.base_url}#{lottery_topic.relative_url}",
+            reason: @context[:reason].gsub(/^/, "> "),
+          ),
+          report,
+        ].compact.join("\n"),
         subtype: nil, # Not a system message, from lottery owner
       }
     end

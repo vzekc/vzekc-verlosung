@@ -627,6 +627,47 @@ export default class LotteryWidget extends Component {
     }
   }
 
+  /**
+   * Check if this winner entry can be passed on by the lottery owner
+   *
+   * @param {Object} winnerEntry
+   * @returns {boolean}
+   */
+  @action
+  canTransferEntry(winnerEntry) {
+    return this.packetFulfillment.canTransferEntry(winnerEntry, {
+      isLotteryOwner: this.isLotteryOwner,
+      isAbholerpaket: this.isAbholerpaket,
+      isActionInProgress:
+        this.markingCollected || this.markingShipped || this.markingUnclaimed,
+    });
+  }
+
+  @action
+  async handleTransfer(winnerEntry) {
+    if (this.markingCollected || this.markingShipped || this.markingUnclaimed) {
+      return;
+    }
+
+    this.markingShipped = true;
+    try {
+      const result = await this.packetFulfillment.transferEntry(
+        this.post.id,
+        winnerEntry,
+        { packetTitle: this.packetTitle }
+      );
+      if (result) {
+        this.winnersData = result.winners;
+        this.appEvents.trigger("lottery:fulfillment-changed", {
+          postId: this.post.id,
+          winners: result.winners,
+        });
+      }
+    } finally {
+      this.markingShipped = false;
+    }
+  }
+
   @action
   async handleToggleNotifications() {
     const result = await this.packetFulfillment.toggleNotifications(
@@ -766,6 +807,12 @@ export default class LotteryWidget extends Component {
                         </UserLink>
                       </span>
 
+                      {{#if winnerEntry.transferred_from}}
+                        <span class="transferred-from">({{i18n
+                            "vzekc_verlosung.transfer.transferred_from"
+                            username=winnerEntry.transferred_from
+                          }})</span>
+                      {{/if}}
                       {{! Status badge }}
                       <span class="winner-fulfillment-status">
                         {{#if
@@ -872,6 +919,16 @@ export default class LotteryWidget extends Component {
                             title={{i18n
                               "vzekc_verlosung.handover.mark_handed_over"
                             }}
+                          />
+                        {{/if}}
+                        {{#if (this.canTransferEntry winnerEntry)}}
+                          <DButton
+                            @action={{fn this.handleTransfer winnerEntry}}
+                            @icon="right-left"
+                            @label="vzekc_verlosung.transfer.transfer"
+                            @disabled={{this.markingShipped}}
+                            class="btn-small btn-default transfer-inline-button"
+                            title={{i18n "vzekc_verlosung.transfer.title"}}
                           />
                         {{/if}}
                         {{#if
@@ -996,6 +1053,12 @@ export default class LotteryWidget extends Component {
                               class="winner-name"
                             >{{winnerEntry.username}}</span>
                           </UserLink>
+                        {{/if}}
+                        {{#if winnerEntry.transferred_from}}
+                          <span class="transferred-from">({{i18n
+                              "vzekc_verlosung.transfer.transferred_from"
+                              username=winnerEntry.transferred_from
+                            }})</span>
                         {{/if}}
                       </li>
                     {{/each}}

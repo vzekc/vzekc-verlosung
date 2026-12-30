@@ -34,6 +34,7 @@ VzekcVerlosung::Engine.routes.draw do
   post "/packets/:post_id/mark-shipped" => "tickets#mark_shipped"
   post "/packets/:post_id/mark-handed-over" => "tickets#mark_handed_over"
   post "/packets/:post_id/mark-unclaimed" => "tickets#mark_unclaimed"
+  post "/packets/:post_id/transfer" => "tickets#transfer"
   post "/packets/:post_id/create-erhaltungsbericht" => "tickets#create_erhaltungsbericht"
   get "/packets/:post_id/erhaltungsbericht-draft" => "tickets#erhaltungsbericht_draft"
   put "/packets/:post_id/note" => "tickets#update_note"
