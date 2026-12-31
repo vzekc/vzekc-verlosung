@@ -1549,11 +1549,12 @@ export default class NewLotteryPage extends Component {
           <div class="lottery-title-field">
             <form.Field
               @name="title"
+              @type="input"
               @title={{i18n "vzekc_verlosung.composer.title_label"}}
               @validation="required"
               as |field|
             >
-              <field.Input
+              <field.Control
                 placeholder={{i18n
                   "vzekc_verlosung.composer.title_placeholder"
                 }}
@@ -1565,6 +1566,7 @@ export default class NewLotteryPage extends Component {
           <div class="lottery-params-grid">
             <form.Field
               @name="durationDays"
+              @type="input-number"
               @title={{i18n "vzekc_verlosung.composer.duration_label"}}
               @validation="required|integer"
               @validate={{this.validateDuration}}
@@ -1580,15 +1582,13 @@ export default class NewLotteryPage extends Component {
                     @content={{this.durationHint}}
                   />
                 </div>
-                <field.Input
-                  @type="number"
-                  {{on "input" this.onFormFieldChange}}
-                />
+                <field.Control {{on "input" this.onFormFieldChange}} />
               </div>
             </form.Field>
 
             <form.Field
               @name="drawingMode"
+              @type="select"
               @title={{i18n "vzekc_verlosung.composer.drawing_mode_label"}}
               @validation="required"
               as |field|
@@ -1605,7 +1605,7 @@ export default class NewLotteryPage extends Component {
                     }}
                   />
                 </div>
-                <field.Select
+                <field.Control
                   {{on "change" this.onDrawingModeChange}}
                   as |select|
                 >
@@ -1614,7 +1614,7 @@ export default class NewLotteryPage extends Component {
                       {{option.name}}
                     </select.Option>
                   {{/each}}
-                </field.Select>
+                </field.Control>
               </div>
             </form.Field>
           </div>
@@ -1637,6 +1637,7 @@ export default class NewLotteryPage extends Component {
 
           <form.Field
             @name="body"
+            @type="custom"
             @title={{i18n "vzekc_verlosung.composer.body_label"}}
             @validation="required"
             as |field|
