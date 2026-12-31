@@ -10,6 +10,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { eq, gt } from "discourse/truth-helpers";
 import I18n, { i18n } from "discourse-i18n";
+import RelotteryLink from "./relottery-link";
 
 /**
  * Displays lottery statistics for a user profile
@@ -348,9 +349,36 @@ export default class UserVerlosungenStats extends Component {
     return (
       packet.erhaltungsbericht_required &&
       !packet.erhaltungsbericht &&
+      !this.packetFulfillment.isReportHandedOn(packet) &&
       (packet.fulfillment_state === "received" ||
         packet.fulfillment_state === "completed")
     );
+  }
+
+  /**
+   * Check if the user can raffle the packet off again
+   *
+   * @param {Object} packet
+   * @returns {Boolean}
+   */
+  @action
+  canRelottery(packet) {
+    return (
+      this.isOwnProfile &&
+      this.packetFulfillment.canRelotteryEntry(
+        {
+          username: packet.winner_username,
+          fulfillment_state: packet.fulfillment_state,
+          relottery_running: packet.relottery_running,
+        },
+        { isAbholerpaket: packet.abholerpaket }
+      )
+    );
+  }
+
+  @action
+  openRelotteryForm(packet) {
+    this.packetFulfillment.openRelotteryForm(packet.post_id);
   }
 
   /**
@@ -366,6 +394,7 @@ export default class UserVerlosungenStats extends Component {
       this.isOwnProfile &&
       !packet.erhaltungsbericht_required &&
       !packet.erhaltungsbericht &&
+      !this.packetFulfillment.isReportHandedOn(packet) &&
       (packet.fulfillment_state === "received" ||
         packet.fulfillment_state === "completed")
     );
@@ -772,6 +801,9 @@ export default class UserVerlosungenStats extends Component {
                           >
                             {{icon "file-lines"}}
                           </a>
+                          <RelotteryLink @url={{packet.relottery_url}} />
+                        {{else if packet.relottery_url}}
+                          <RelotteryLink @url={{packet.relottery_url}} />
                         {{else if packet.erhaltungsbericht_required}}
                           <span class="status-pending">{{icon "minus"}}</span>
                           {{#if packet.report_reminders_silenced_until}}
@@ -830,6 +862,19 @@ export default class UserVerlosungenStats extends Component {
                               {{i18n
                                 "vzekc_verlosung.user_stats.write_bericht_button"
                               }}
+                            </button>
+                          {{/if}}
+                          {{#if (this.canRelottery packet)}}
+                            <button
+                              type="button"
+                              class="btn btn-small btn-default relottery-button"
+                              title={{i18n
+                                "vzekc_verlosung.relottery.button_title"
+                              }}
+                              {{on "click" (fn this.openRelotteryForm packet)}}
+                            >
+                              {{icon "ticket"}}
+                              {{i18n "vzekc_verlosung.relottery.button"}}
                             </button>
                           {{/if}}
                           {{#if (this.canResumeReminders packet)}}

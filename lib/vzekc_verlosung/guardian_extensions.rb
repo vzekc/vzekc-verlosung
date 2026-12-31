@@ -141,6 +141,8 @@ module VzekcVerlosung
     def can_reset_lottery?(topic, lottery)
       return false unless topic && lottery
       return false unless topic.user_id == @user&.id
+      # A won packet is raffled off in one lottery at a time
+      return false if lottery.source_winner&.relottery_running?
       lottery.no_participants?
     end
 

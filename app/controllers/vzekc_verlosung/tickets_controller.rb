@@ -491,6 +491,44 @@ module VzekcVerlosung
       render json: ticket_packet_status_response(packet.post, current_user)
     end
 
+    # GET /vzekc_verlosung/packets/:post_id/relottery-draft
+    #
+    # Returns the content to prefill the lottery form with when the current user
+    # raffles off a packet they won.
+    #
+    # @param post_id [Integer] Post ID of the won packet
+    #
+    # @return [JSON] Title, text and origin of the packet
+    def relottery_draft
+      packet = LotteryPacket.includes(post: :topic).find_by(post_id: params[:post_id])
+      post = packet&.post
+      winner_entry = own_winner_entry(packet) if post&.topic && guardian.can_see?(post)
+      unless winner_entry&.can_relottery?
+        return(
+          render_json_error(
+            I18n.t("vzekc_verlosung.errors.relottery_not_possible"),
+            status: :unprocessable_entity,
+          )
+        )
+      end
+
+      topic = post.topic
+      origin =
+        I18n.t(
+          "vzekc_verlosung.relottery_origin",
+          lottery_title: topic.title.gsub(/[\[\]]/) { |bracket| "\\#{bracket}" },
+          lottery_url: "#{Discourse.base_url}#{topic.relative_url}",
+        )
+      render json: {
+               post_id: post.id,
+               title: packet.title,
+               raw: "#{origin}\n\n#{TitleExtractor.strip_title(post.raw)}",
+               lottery_title: topic.title,
+               lottery_url: topic.relative_url,
+               erhaltungsbericht_required: packet.erhaltungsbericht_required,
+             }
+    end
+
     # GET /vzekc_verlosung/packets/:post_id/erhaltungsbericht-draft
     #
     # Returns the data needed to open a prefilled Erhaltungsbericht composer for
@@ -960,7 +998,7 @@ module VzekcVerlosung
           lottery_packet_winners: [
             :winner,
             :erhaltungsbericht_topic,
-            { packet_transfers: :from_user },
+            { packet_transfers: :from_user, relotteries: :topic },
           ],
         ).find_by(post_id: post.id)
 
@@ -976,6 +1014,8 @@ module VzekcVerlosung
             name: lpw.winner.name,
             avatar_template: lpw.winner.avatar_template,
             transferred_from: lpw.transferred_from_username,
+            relottery_url: lpw.relottery_url,
+            relottery_running: lpw.relottery_running?,
           }
 
           # Include erhaltungsbericht_topic_id if exists

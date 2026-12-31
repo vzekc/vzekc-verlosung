@@ -39,6 +39,8 @@ module VzekcVerlosung
     # Associations
     belongs_to :topic
     belongs_to :donation, class_name: "VzekcVerlosung::Donation", optional: true
+    # The win whose packet this lottery raffles off again
+    belongs_to :source_winner, class_name: "VzekcVerlosung::LotteryPacketWinner", optional: true
     has_many :lottery_packets, class_name: "VzekcVerlosung::LotteryPacket", dependent: :destroy
     has_many :lottery_tickets,
              class_name: "VzekcVerlosung::LotteryTicket",
@@ -192,6 +194,7 @@ module VzekcVerlosung
           finished_at: Time.zone.now.iso8601,
         },
       )
+      source_winner&.reopen_after_relottery!
     end
 
     # True when the lottery was auto-finished because nobody bought any tickets
@@ -218,6 +221,7 @@ module VzekcVerlosung
           .where(abholerpaket: false)
           .where.not(state: "pending")
           .find_each { |p| p.update!(state: "pending") }
+        source_winner&.mark_complete!
       end
       new_ends_at
     end
@@ -242,18 +246,21 @@ end
 #  created_at               :datetime         not null
 #  updated_at               :datetime         not null
 #  donation_id              :bigint
+#  source_winner_id         :bigint
 #  topic_id                 :bigint           not null
 #
 # Indexes
 #
-#  index_lotteries_on_state_and_ends_at            (state,ends_at)
-#  index_vzekc_verlosung_lotteries_on_donation_id  (donation_id) UNIQUE
-#  index_vzekc_verlosung_lotteries_on_packet_mode  (packet_mode)
-#  index_vzekc_verlosung_lotteries_on_state        (state)
-#  index_vzekc_verlosung_lotteries_on_topic_id     (topic_id) UNIQUE
+#  index_lotteries_on_state_and_ends_at                 (state,ends_at)
+#  index_vzekc_verlosung_lotteries_on_donation_id       (donation_id) UNIQUE
+#  index_vzekc_verlosung_lotteries_on_packet_mode       (packet_mode)
+#  index_vzekc_verlosung_lotteries_on_source_winner_id  (source_winner_id)
+#  index_vzekc_verlosung_lotteries_on_state             (state)
+#  index_vzekc_verlosung_lotteries_on_topic_id          (topic_id) UNIQUE
 #
 # Foreign Keys
 #
 #  fk_rails_...  (donation_id => vzekc_verlosung_donations.id) ON DELETE => nullify
+#  fk_rails_...  (source_winner_id => vzekc_verlosung_lottery_packet_winners.id) ON DELETE => nullify
 #  fk_rails_...  (topic_id => topics.id) ON DELETE => cascade
 #

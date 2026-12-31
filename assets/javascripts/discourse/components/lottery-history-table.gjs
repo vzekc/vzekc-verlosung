@@ -7,6 +7,7 @@ import avatar from "discourse/helpers/avatar";
 import icon from "discourse/helpers/d-icon";
 import formatDate from "discourse/helpers/format-date";
 import { i18n } from "discourse-i18n";
+import RelotteryLink from "./relottery-link";
 
 /**
  * Displays a sortable table of all lottery packets
@@ -206,6 +207,9 @@ export default class LotteryHistoryTable extends Component {
                       packet.erhaltungsbericht.created_at
                       format="medium"
                     }}
+                    <RelotteryLink @url={{packet.relottery_url}} />
+                  {{else if packet.relottery_url}}
+                    <RelotteryLink @url={{packet.relottery_url}} />
                   {{else if packet.erhaltungsbericht_required}}
                     <span
                       class="erhaltungsbericht-pending"

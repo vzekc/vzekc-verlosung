@@ -13,6 +13,7 @@ import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { eq } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
+import RelotteryLink from "./relottery-link";
 
 /**
  * Dashboard component showing pending fulfillment for lottery owners.
@@ -426,6 +427,9 @@ export default class MyLotteriesDashboard extends Component {
                           >
                             {{icon "file-lines"}}
                           </a>
+                          <RelotteryLink @url={{entry.relottery_url}} />
+                        {{else if entry.relottery_url}}
+                          <RelotteryLink @url={{entry.relottery_url}} />
                         {{else if entry.erhaltungsbericht_required}}
                           <span
                             class="bericht-pending"

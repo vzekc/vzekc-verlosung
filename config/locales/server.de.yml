@@ -371,7 +371,9 @@ de:
       random:
         two: "%{actor} hat diese Spende automatisch an %{picker} zugewiesen. Die Auswahl erfolgte zufällig zwischen %{candidates}, die beide den niedrigsten Abholsaldo haben (%{balance})."
         many: "%{actor} hat diese Spende automatisch an %{picker} zugewiesen. Die Auswahl erfolgte zufällig zwischen %{candidates}, die alle den niedrigsten Abholsaldo haben (%{balance})."
+    relottery_origin: "Dieses Paket habe ich in der Verlosung [%{lottery_title}](%{lottery_url}) gewonnen und verlose es weiter."
     errors:
+      relottery_not_possible: "Du kannst nur ein Paket weiterverlosen, das du gewonnen und erhalten hast und für das gerade keine andere Verlosung von dir läuft."
       transfer:
         not_found: "Das Paket wurde nicht gefunden."
         not_owner: "Nur der Ersteller der Verlosung kann ein Paket weitergeben."

@@ -57,6 +57,8 @@ module VzekcVerlosung
           errors = contract_errors.full_messages
         elsif result["result.step.validate_duration"]&.failure?
           errors = [result["result.step.validate_duration"][:error]]
+        elsif result["result.step.claim_source_win"]&.failure?
+          errors = [result["result.step.claim_source_win"][:error]]
           # Check for step errors (like create_main_topic)
         elsif result["result.step.create_main_topic"]&.failure?
           step_error = result["result.step.create_main_topic"][:error]
@@ -634,6 +636,7 @@ module VzekcVerlosung
         :drawing_mode,
         :auto_draw,
         :donation_id,
+        :source_packet_post_id,
         packets: %i[
           title
           raw

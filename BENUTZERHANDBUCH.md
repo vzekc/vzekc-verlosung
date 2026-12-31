@@ -173,6 +173,12 @@ Nach dem Markieren wird das Übergabedatum gespeichert und der Status des Pakets
 
 <img src="docs/images/15-paket-erhalten-status.png" alt="Paket mit &quot;Erhalten am&quot; Status" width="361">
 
+### Gewonnenes Paket weiterverlosen
+
+Möchtest du ein gewonnenes Paket doch nicht behalten, kannst du es weiterverlosen. Sobald du es als erhalten markiert hast, findest du den Button "Weiterverlosen" am Paket und in deinem Profil unter "Pakete gewonnen". Das Formular für die neue Verlosung enthält nur dieses Paket. Titel, Beschreibung und Fotos sind übernommen und können vor der Veröffentlichung geändert werden. Das geht auch, wenn du schon einen Erhaltungsbericht geschrieben hast, und bei Bedarf mehrmals nacheinander. Es kann immer nur eine Verlosung für das Paket laufen.
+
+Mit der Veröffentlichung geht ein noch offener Erhaltungsbericht auf den neuen Gewinner über. Zieht niemand ein Los, kannst du die Verlosung neu starten oder das Paket behalten und den noch offenen Erhaltungsbericht selbst schreiben.
+
 ### Paket weitergeben
 
 Verzichtet ein Gewinner zugunsten eines anderen Mitglieds, kannst du das Paket über den Button "Weitergeben" umschreiben. Das geht nach der Ziehung, solange das Paket noch nicht als versandt, übergeben, erhalten oder nicht abgeholt markiert ist. Wähle das Mitglied aus und gib eine Begründung an. Beide erhalten eine persönliche Nachricht mit der Begründung.

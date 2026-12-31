@@ -26,6 +26,14 @@ module VzekcVerlosung
       (title.presence)
     end
 
+    # Remove the "# Paket N: Title" heading a packet post starts with
+    #
+    # @param raw [String] The raw markdown content of the post
+    # @return [String] The packet description
+    def self.strip_title(raw)
+      raw.sub(/\A\s*#\s+Paket\s+\d+:[^\n]*\n*/, "")
+    end
+
     # Extract the packet number (ordinal) from packet post markdown
     #
     # @param raw [String] The raw markdown content of the post

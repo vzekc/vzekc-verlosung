@@ -36,6 +36,8 @@ import reportClientError from "../lib/report-client-error";
  * @param {Object} [model] - Route model with optional donation data
  * @param {number} [model.donationId] - ID of donation to link lottery to
  * @param {string} [model.donationTitle] - Title from donation to pre-fill
+ * @param {Object} [model.relotterySource] - Won packet to raffle off again:
+ *   post_id, title, raw, lottery_title, lottery_url, erhaltungsbericht_required
  */
 export default class NewLotteryPage extends Component {
   // Auto-save delay in milliseconds
@@ -62,6 +64,8 @@ export default class NewLotteryPage extends Component {
   @tracked draftSaving = false;
   @tracked draftLoaded = false;
   @tracked donationId = null;
+  // Won packet this lottery raffles off again: { post_id, lottery_title, lottery_url }
+  @tracked relotterySource = null;
   @tracked pendingDonations = [];
   @tracked pendingDonationsLoaded = false;
 
@@ -94,11 +98,16 @@ export default class NewLotteryPage extends Component {
 
   constructor() {
     super(...arguments);
+    // Set initial body to template
+    this.body = this.template;
+    // Values from a won packet include the packet mode, so they are set before
+    // the packets are initialized from it
+    if (this.args.model?.relotterySource) {
+      this.prefillFromWonPacket(this.args.model.relotterySource);
+    }
     // Initialize packets based on mode
     // Default mode is "mehrere" with one regular packet (Paket 1)
     this.initializePackets();
-    // Set initial body to template
-    this.body = this.template;
 
     // Pre-fill from donation if provided via route model
     // These values from URL params take precedence over draft values
@@ -113,7 +122,7 @@ export default class NewLotteryPage extends Component {
     this.loadDraft();
 
     // Load pending donations if no donation_id was provided
-    if (!this.donationId) {
+    if (!this.donationId && !this.relotterySource) {
       this.loadPendingDonations();
     } else {
       this.pendingDonationsLoaded = true;
@@ -638,6 +647,24 @@ export default class NewLotteryPage extends Component {
     }
   }
 
+  /**
+   * Start with the title, description and photos of a won packet
+   *
+   * @param {Object} source
+   */
+  prefillFromWonPacket(source) {
+    this.relotterySource = {
+      post_id: source.post_id,
+      lottery_title: source.lottery_title,
+      lottery_url: source.lottery_url,
+    };
+    this.title = source.title;
+    this.body = source.raw;
+    this.packetMode = "ein";
+    this.singlePacketErhaltungsberichtNotRequired =
+      !source.erhaltungsbericht_required;
+  }
+
   @action
   registerFormApi(api) {
     this.formApi = api;
@@ -1036,6 +1063,7 @@ export default class NewLotteryPage extends Component {
     return (
       this.pendingDonationsLoaded &&
       !this.donationId &&
+      !this.relotterySource &&
       this.pendingDonations.length > 0
     );
   }
@@ -1059,10 +1087,24 @@ export default class NewLotteryPage extends Component {
         if (draft.metaData && draft.metaData.lottery_duration_days) {
           const draftDonationId = draft.metaData.donation_id || null;
           const urlDonationId = this.donationId || null;
+          const draftSource = draft.metaData.relottery_source || null;
+          const isOtherSource =
+            draftSource?.post_id !== this.relotterySource?.post_id;
+
+          // The prefilled packet replaces a draft without content
+          if (
+            this.relotterySource &&
+            isOtherSource &&
+            !this._draftHasContent(draft)
+          ) {
+            this.draftSequence = result.draft_sequence || 0;
+            return;
+          }
 
           // Check if there's a donation_id mismatch
           if (
-            draftDonationId !== urlDonationId &&
+            (draftDonationId !== urlDonationId ||
+              (this.relotterySource && isOtherSource)) &&
             this._draftHasContent(draft)
           ) {
             // Ask user whether to discard the existing draft
@@ -1085,6 +1127,8 @@ export default class NewLotteryPage extends Component {
               // (title will be loaded from draft below)
             }
           }
+
+          this.relotterySource = draftSource;
 
           // Load draft content
           this.title = draft.title || "";
@@ -1219,6 +1263,7 @@ export default class NewLotteryPage extends Component {
           has_abholerpaket: !this.noAbholerpaket,
           abholerpaket_title: this.abholerpaketTitle,
           donation_id: this.donationId,
+          relottery_source: this.relotterySource,
         },
       };
 
@@ -1388,6 +1433,10 @@ export default class NewLotteryPage extends Component {
         requestData.donation_id = this.donationId;
       }
 
+      if (this.relotterySource) {
+        requestData.source_packet_post_id = this.relotterySource.post_id;
+      }
+
       // Confirm before publishing
       const confirmed = await this.dialog.confirm({
         title: i18n("vzekc_verlosung.confirm_publish.title"),
@@ -1474,6 +1523,19 @@ export default class NewLotteryPage extends Component {
         <div class="linked-donation-notice">
           {{icon "link"}}
           {{i18n "vzekc_verlosung.linked_donation_notice"}}
+        </div>
+      {{/if}}
+
+      {{#if this.relotterySource}}
+        <div class="relottery-notice">
+          {{icon "ticket"}}
+          <span>
+            {{i18n "vzekc_verlosung.relottery.notice"}}
+            <a
+              href={{this.relotterySource.lottery_url}}
+            >{{this.relotterySource.lottery_title}}</a>.
+            {{i18n "vzekc_verlosung.relottery.notice_check"}}
+          </span>
         </div>
       {{/if}}
 
@@ -1637,21 +1699,21 @@ export default class NewLotteryPage extends Component {
                     </label>
                   </div>
                 {{/if}}
-                <label class="radio-label">
-                  <input
-                    type="radio"
-                    name="packetMode"
-                    value="mehrere"
-                    checked={{eq this.packetMode "mehrere"}}
-                    {{on "click" (fn this.switchPacketMode "mehrere")}}
-                  />
-                  <span class="radio-text">
-                    {{i18n "vzekc_verlosung.modal.packet_mode_mehrere"}}
-                  </span>
-                  <span class="radio-help">
-                    {{i18n "vzekc_verlosung.modal.packet_mode_mehrere_help"}}
-                  </span>
-                </label>
+                {{#unless this.relotterySource}}<label class="radio-label">
+                    <input
+                      type="radio"
+                      name="packetMode"
+                      value="mehrere"
+                      checked={{eq this.packetMode "mehrere"}}
+                      {{on "click" (fn this.switchPacketMode "mehrere")}}
+                    />
+                    <span class="radio-text">
+                      {{i18n "vzekc_verlosung.modal.packet_mode_mehrere"}}
+                    </span>
+                    <span class="radio-help">
+                      {{i18n "vzekc_verlosung.modal.packet_mode_mehrere_help"}}
+                    </span>
+                  </label>{{/unless}}
               </div>
             </div>
 

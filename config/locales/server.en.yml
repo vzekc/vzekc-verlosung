@@ -361,7 +361,9 @@ en:
       random:
         two: "%{actor} automatically assigned this donation to %{picker}. The pick was made randomly between %{candidates}, who both have the lowest pickup balance (%{balance})."
         many: "%{actor} automatically assigned this donation to %{picker}. The pick was made randomly between %{candidates}, who all have the lowest pickup balance (%{balance})."
+    relottery_origin: "I won this packet in the lottery [%{lottery_title}](%{lottery_url}) and am raffling it off again."
     errors:
+      relottery_not_possible: "You can only raffle off a packet that you have won and received and for which you have no other lottery running."
       transfer:
         not_found: "The packet was not found."
         not_owner: "Only the lottery owner can pass on a packet."

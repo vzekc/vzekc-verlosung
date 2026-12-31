@@ -150,6 +150,7 @@ module VzekcVerlosung
           .joins(lottery_packet: [:post, { lottery: :topic }])
           .includes(
             :erhaltungsbericht_topic,
+            relotteries: :topic,
             lottery_packet: [:post, { lottery: { topic: :category } }],
           )
           .where(vzekc_verlosung_lotteries: { state: "finished" })
@@ -173,6 +174,9 @@ module VzekcVerlosung
           won_at: winner_entry.won_at,
           fulfillment_state: winner_entry.fulfillment_state,
           winner_username: @user.username,
+          abholerpaket: packet.abholerpaket,
+          relottery_url: winner_entry.relottery_url,
+          relottery_running: winner_entry.relottery_running?,
           shipped_at: winner_entry.shipped_at,
           collected_at: winner_entry.collected_at,
           lottery: {

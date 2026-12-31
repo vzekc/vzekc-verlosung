@@ -272,6 +272,12 @@ en:
         reason_label: "Reason"
         reason_help: "Both receive a message with the reason."
         transferred_from: "passed on by %{username}"
+      relottery:
+        button: "Raffle off again"
+        button_title: "Offer this packet in a new lottery"
+        link: "raffled off again"
+        notice: "You are raffling off a packet you won. The description and photos come from the lottery"
+        notice_check: "Please check the text, especially the pickup and shipping details. The new winner takes over the reception report."
       unclaimed:
         mark_unclaimed: "Mark as unclaimed"
         confirm_message: "Are you sure you want to mark the packet '%{packet}' as unclaimed by %{winner}? This means the winner did not collect the packet and will not receive it."

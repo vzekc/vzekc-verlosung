@@ -175,6 +175,7 @@ module VzekcVerlosung
           .includes(
             :winner,
             :erhaltungsbericht_topic,
+            { relotteries: :topic },
             lottery_packet: [:post, { lottery: { topic: %i[category user] } }],
           )
 
@@ -425,6 +426,7 @@ module VzekcVerlosung
         collected_at: winner_entry.collected_at,
         won_at: winner_entry.won_at,
         # Erhaltungsbericht info
+        relottery_url: winner_entry.relottery_url,
         erhaltungsbericht_required: packet.erhaltungsbericht_required,
         erhaltungsbericht:
           if winner_entry.erhaltungsbericht_topic

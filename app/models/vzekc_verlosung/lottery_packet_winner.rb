@@ -38,6 +38,12 @@ module VzekcVerlosung
                class_name: "Topic",
                foreign_key: :winner_pm_topic_id,
                optional: true
+    # Lotteries in which the winner raffles the packet off again; deleted topics
+    # do not count
+    has_many :relotteries,
+             -> { joins(:topic) },
+             class_name: "VzekcVerlosung::Lottery",
+             foreign_key: :source_winner_id
     has_many :packet_transfers,
              -> { order(:id) },
              class_name: "VzekcVerlosung::PacketTransfer",
@@ -196,6 +202,37 @@ module VzekcVerlosung
         )
         update!(winner: user, winner_pm_topic_id: nil)
       end
+    end
+
+    # @returns [Boolean] whether the winner can raffle the packet off again: they
+    #   received it and no other lottery for it is running
+    def can_relottery?
+      collected? && !lottery_packet.abholerpaket && !relottery_running?
+    end
+
+    def relottery_running?
+      relotteries.any?(&:active?)
+    end
+
+    # @returns [VzekcVerlosung::Lottery, nil] the latest lottery for the packet
+    def relottery
+      relotteries.max_by(&:id)
+    end
+
+    # Puts the Erhaltungsbericht back on the winner after the packet's new
+    # lottery ended without handing it to anyone. It stays with the new winner
+    # when another lottery for the packet found one or is still running.
+    def reopen_after_relottery!
+      return if has_report?
+      return if relotteries.reload.any? { |lottery| !lottery.no_participants? }
+      update!(
+        fulfillment_state: lottery_packet.erhaltungsbericht_required ? "received" : "completed",
+      )
+    end
+
+    # @returns [String, nil]
+    def relottery_url
+      relottery&.topic&.relative_url
     end
 
     # @returns [String, nil] username of the drawn winner of a passed-on packet

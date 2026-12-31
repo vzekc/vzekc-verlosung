@@ -15,6 +15,7 @@ import { popupAjaxError } from "discourse/lib/ajax-error";
 import { bind } from "discourse/lib/decorators";
 import { and, eq, or } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
+import RelotteryLink from "./relottery-link";
 
 /**
  * Component to display packet status on winner notification PMs.
@@ -410,6 +411,7 @@ export default class WinnerPmPackets extends Component {
                       username=packet.winner.transferred_from
                     }})</span>
                 {{/if}}
+                <RelotteryLink @url={{packet.winner.relottery_url}} />
                 <span class="winner-fulfillment-status">
                   {{#if
                     (and

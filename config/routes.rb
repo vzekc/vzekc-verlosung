@@ -37,6 +37,7 @@ VzekcVerlosung::Engine.routes.draw do
   post "/packets/:post_id/transfer" => "tickets#transfer"
   post "/packets/:post_id/create-erhaltungsbericht" => "tickets#create_erhaltungsbericht"
   get "/packets/:post_id/erhaltungsbericht-draft" => "tickets#erhaltungsbericht_draft"
+  get "/packets/:post_id/relottery-draft" => "tickets#relottery_draft"
   put "/packets/:post_id/note" => "tickets#update_note"
   put "/packets/:post_id/toggle-notifications" => "tickets#toggle_notifications"
   put "/packets/:post_id/erhaltungsbericht-required" => "tickets#set_erhaltungsbericht_required"

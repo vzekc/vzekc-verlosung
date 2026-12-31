@@ -13,6 +13,7 @@ import { bind } from "discourse/lib/decorators";
 import { escapeExpression } from "discourse/lib/utilities";
 import { and, eq, or } from "discourse/truth-helpers";
 import { i18n } from "discourse-i18n";
+import RelotteryLink from "./relottery-link";
 import TicketCountBadge from "./ticket-count-badge";
 
 /**
@@ -435,6 +436,21 @@ export default class LotteryWidget extends Component {
     return `/t/${entry.erhaltungsbericht_topic_id}`;
   }
 
+  /**
+   * @type {boolean}
+   */
+  get canRelottery() {
+    return this.packetFulfillment.canRelotteryEntry(
+      this.currentUserWinnerEntry,
+      { isAbholerpaket: this.isAbholerpaket }
+    );
+  }
+
+  @action
+  openRelotteryForm() {
+    this.packetFulfillment.openRelotteryForm(this.post.id);
+  }
+
   @action
   createErhaltungsbericht() {
     const entry = this.currentUserWinnerEntry;
@@ -813,6 +829,7 @@ export default class LotteryWidget extends Component {
                             username=winnerEntry.transferred_from
                           }})</span>
                       {{/if}}
+                      <RelotteryLink @url={{winnerEntry.relottery_url}} />
                       {{! Status badge }}
                       <span class="winner-fulfillment-status">
                         {{#if
@@ -1060,9 +1077,21 @@ export default class LotteryWidget extends Component {
                               username=winnerEntry.transferred_from
                             }})</span>
                         {{/if}}
+                        <RelotteryLink @url={{winnerEntry.relottery_url}} />
                       </li>
                     {{/each}}
                   </ul>
+                </div>
+              {{/if}}
+              {{#if this.canRelottery}}
+                <div class="relottery-section">
+                  <DButton
+                    @action={{this.openRelotteryForm}}
+                    @icon="ticket"
+                    @label="vzekc_verlosung.relottery.button"
+                    @title="vzekc_verlosung.relottery.button_title"
+                    class="btn-default relottery-button"
+                  />
                 </div>
               {{/if}}
             </div>

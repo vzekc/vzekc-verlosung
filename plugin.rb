@@ -338,10 +338,16 @@ after_initialize do
     end
   end
 
+  on(:topic_recovered) do |topic, user|
+    lottery = VzekcVerlosung::Lottery.find_by(topic_id: topic.id)
+    lottery.source_winner&.mark_complete! if lottery && !lottery.no_participants?
+  end
+
   on(:topic_destroyed) do |topic, user|
     # Log lottery deletion (foreign key cascade will delete the lottery)
     lottery = VzekcVerlosung::Lottery.find_by(topic_id: topic.id)
     Rails.logger.info("Lottery deleted with topic #{topic.id}, state: #{lottery.state}") if lottery
+    lottery.source_winner&.reopen_after_relottery! if lottery && !lottery.drawn?
 
     # Log donation topic deletion (foreign key cascade will delete the donation)
     donation = VzekcVerlosung::Donation.find_by(topic_id: topic.id)
@@ -565,7 +571,7 @@ after_initialize do
             :winner,
             :erhaltungsbericht_topic,
             :winner_pm_topic,
-            { packet_transfers: :from_user },
+            { packet_transfers: :from_user, relotteries: :topic },
           ],
           lottery_tickets: :user,
         )
@@ -601,6 +607,8 @@ after_initialize do
               avatar_template: lpw.winner.avatar_template,
               fulfillment_state: lpw.fulfillment_state,
               transferred_from: lpw.transferred_from_username,
+              relottery_url: lpw.relottery_url,
+              relottery_running: lpw.relottery_running?,
             }
 
             # Include erhaltungsbericht_topic_id only if topic still exists
@@ -666,6 +674,7 @@ after_initialize do
         :winner,
         :erhaltungsbericht_topic,
         packet_transfers: :from_user,
+        relotteries: :topic,
         lottery_packet: {
           post: :topic,
           lottery: :topic,
@@ -687,6 +696,8 @@ after_initialize do
           avatar_template: lpw.winner.avatar_template,
           fulfillment_state: lpw.fulfillment_state,
           transferred_from: lpw.transferred_from_username,
+          relottery_url: lpw.relottery_url,
+          relottery_running: lpw.relottery_running?,
         }
         winner_data[:shipped_at] = lpw.shipped_at if lpw.shipped_at
         winner_data[:collected_at] = lpw.collected_at if lpw.collected_at
@@ -728,7 +739,7 @@ after_initialize do
           :winner,
           :erhaltungsbericht_topic,
           :winner_pm_topic,
-          { packet_transfers: :from_user },
+          { packet_transfers: :from_user, relotteries: :topic },
         ],
       ).find_by(post_id: object.id)
     return nil unless packet
@@ -760,6 +771,8 @@ after_initialize do
           avatar_template: lpw.winner.avatar_template,
           fulfillment_state: lpw.fulfillment_state,
           transferred_from: lpw.transferred_from_username,
+          relottery_url: lpw.relottery_url,
+          relottery_running: lpw.relottery_running?,
         }
 
         # Include erhaltungsbericht_topic_id only if topic still exists

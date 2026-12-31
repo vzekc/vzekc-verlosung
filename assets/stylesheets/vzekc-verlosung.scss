@@ -3239,6 +3239,40 @@
       }
     }
   }
+
+  // On phones each won packet is a block: title, then date, status and report,
+  // then the action buttons over the full width
+  @media screen and (width <= 600px) {
+    .won-packets-list .user-verlosungen-table {
+      thead {
+        display: none;
+      }
+
+      tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35em 0.75em;
+        align-items: center;
+        padding: 0.75em 0;
+        border-bottom: 1px solid var(--primary-low);
+      }
+
+      tbody td:nth-child(n) {
+        width: auto;
+        padding: 0;
+        border-bottom: none;
+      }
+
+      tbody td:nth-child(1),
+      tbody td.actions-cell {
+        width: 100%;
+      }
+
+      .actions-cell:not(:has(button)) {
+        display: none;
+      }
+    }
+  }
 }
 
 // Mark Shipped Modal
@@ -4140,4 +4174,23 @@
     color: var(--primary-medium);
     font-size: 0.85em;
   }
+}
+
+.relottery-link {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.relottery-section {
+  margin-top: 0.75em;
+}
+
+.relottery-notice {
+  display: flex;
+  gap: 0.5em;
+  align-items: baseline;
+  margin-bottom: 1.5em;
+  padding: 0.75em 1em;
+  background: var(--tertiary-low);
+  border-radius: 8px;
 }

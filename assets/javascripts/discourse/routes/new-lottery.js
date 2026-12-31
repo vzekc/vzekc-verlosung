@@ -1,4 +1,6 @@
 import { service } from "@ember/service";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import DiscourseRoute from "discourse/routes/discourse";
 
 /**
@@ -8,13 +10,16 @@ import DiscourseRoute from "discourse/routes/discourse";
  * Query params:
  * - donation_id: ID of donation to link lottery to
  * - donation_title: Title from donation to pre-fill
+ * - relottery_post_id: Post ID of a won packet to raffle off again
  */
 export default class NewLotteryRoute extends DiscourseRoute {
+  @service router;
   @service siteSettings;
 
   queryParams = {
     donation_id: { refreshModel: false },
     donation_title: { refreshModel: false },
+    relottery_post_id: { refreshModel: false },
   };
 
   beforeModel() {
@@ -42,8 +47,22 @@ export default class NewLotteryRoute extends DiscourseRoute {
     }
   }
 
-  model(params) {
+  async model(params) {
+    let relotterySource = null;
+    if (params.relottery_post_id) {
+      try {
+        relotterySource = await ajax(
+          `/vzekc-verlosung/packets/${params.relottery_post_id}/relottery-draft`
+        );
+      } catch (error) {
+        popupAjaxError(error);
+        this.router.replaceWith("activeLotteries");
+        return;
+      }
+    }
+
     return {
+      relotterySource,
       donationId: params.donation_id ? parseInt(params.donation_id, 10) : null,
       donationTitle: params.donation_title || null,
     };

@@ -33,6 +33,8 @@ module VzekcVerlosung
       attribute :drawing_mode, :string
       attribute :auto_draw, :boolean, default: false
       attribute :donation_id, :integer
+      # Packet the user won and raffles off again
+      attribute :source_packet_post_id, :integer
 
       validates :title, presence: true, length: { minimum: 3, maximum: 255 }
       validates :raw, presence: true, length: { minimum: 1 }
@@ -71,6 +73,7 @@ module VzekcVerlosung
     step :validate_duration
 
     transaction do
+      step :claim_source_win
       step :create_main_topic
       step :create_packet_posts
     end
@@ -99,6 +102,29 @@ module VzekcVerlosung
           max: Lottery::MAX_DURATION_DAYS,
         ),
       )
+    end
+
+    # The win counts as completed from here on: the new winner writes the
+    # Erhaltungsbericht. The row lock keeps a packet from being raffled off twice.
+    def claim_source_win(user:, params:)
+      return if params.source_packet_post_id.blank?
+
+      winner_entry =
+        LotteryPacketWinner
+          .joins(:lottery_packet)
+          .lock("FOR UPDATE OF vzekc_verlosung_lottery_packet_winners")
+          .find_by(
+            winner_user_id: user.id,
+            vzekc_verlosung_lottery_packets: {
+              post_id: params.source_packet_post_id,
+            },
+          )
+      unless winner_entry&.can_relottery? && params.packet_mode == "ein"
+        fail!(I18n.t("vzekc_verlosung.errors.relottery_not_possible"))
+      end
+
+      winner_entry.mark_complete!
+      context[:source_winner] = winner_entry
     end
 
     def create_main_topic(user:, params:, category:)
@@ -145,6 +171,7 @@ module VzekcVerlosung
           auto_draw: params.auto_draw,
           packet_mode: params.packet_mode || "mehrere",
           donation_id: params.donation_id,
+          source_winner: context[:source_winner],
           published_at: published_at,
           ends_at: ends_at,
         )

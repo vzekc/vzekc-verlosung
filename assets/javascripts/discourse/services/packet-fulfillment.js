@@ -18,6 +18,7 @@ export default class PacketFulfillmentService extends Service {
   @service currentUser;
   @service siteSettings;
   @service composer;
+  @service router;
 
   /**
    * Check if a winner entry can be collected (state is "won" or "shipped")
@@ -230,6 +231,9 @@ export default class PacketFulfillmentService extends Service {
     if (winnerEntry.erhaltungsbericht_topic_id) {
       return false;
     }
+    if (this.isReportHandedOn(winnerEntry)) {
+      return false;
+    }
     if (isAbholerpaket) {
       return true;
     }
@@ -314,6 +318,49 @@ export default class PacketFulfillmentService extends Service {
       popupAjaxError(error);
     }
     onComplete?.(result);
+  }
+
+  /**
+   * Check if the Erhaltungsbericht is up to the winner of the packet's new
+   * lottery. It falls back to this winner when that lottery had no participants.
+   *
+   * @param {Object} winnerEntry
+   * @returns {boolean}
+   */
+  isReportHandedOn(winnerEntry) {
+    return (
+      !!winnerEntry?.relottery_url &&
+      winnerEntry.fulfillment_state === "completed"
+    );
+  }
+
+  /**
+   * Check if the current user can raffle off a packet they won
+   *
+   * @param {Object} winnerEntry
+   * @param {Object} opts
+   * @param {boolean} opts.isAbholerpaket
+   * @returns {boolean}
+   */
+  canRelotteryEntry(winnerEntry, { isAbholerpaket = false } = {}) {
+    return (
+      !!winnerEntry &&
+      !isAbholerpaket &&
+      winnerEntry.username === this.currentUser?.username &&
+      ["received", "completed"].includes(winnerEntry.fulfillment_state) &&
+      !winnerEntry.relottery_running
+    );
+  }
+
+  /**
+   * Open the lottery form prefilled with a won packet
+   *
+   * @param {number} postId - Post ID of the packet
+   */
+  openRelotteryForm(postId) {
+    this.router.transitionTo("newLottery", {
+      queryParams: { relottery_post_id: postId },
+    });
   }
 
   /**
